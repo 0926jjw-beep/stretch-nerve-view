@@ -113,7 +113,7 @@
   .live header { position:sticky; top:0; z-index:2; background:var(--bg); padding:8px 0; margin:-8px 0; }
   .live h1, .live #due, .live .auto, .live .pick, .live.running #info { display:none; }
   .live header { flex-wrap:nowrap; }
-  .live header button, .live header select { flex:1; min-width:0; padding:10px 4px; font-weight:600; font-size:14px; white-space:nowrap; }
+  .live header button { flex:1; min-width:0; padding:10px 4px; font-weight:600; font-size:14px; white-space:nowrap; }
   @media (max-width:900px) {
     .top, .live .top { grid-template-columns:minmax(0,1fr); }
     .live .view { margin:0 -16px; border:0; border-radius:0; }
@@ -156,7 +156,6 @@
     <h1>스트레칭 신경 보기</h1>
     <label class="auto"><input type="checkbox" id="auto" checked>카메라 자동 시작</label>
     <button id="live">카메라 켜기</button>
-    <select id="view" aria-label="운동 고르기"><option value="side">옆모습 운동</option><option value="front">정면 폼롤러</option></select>
     <button id="switch" hidden>카메라 전환</button>
     <button id="cancel" hidden>분석 멈추기</button>
     <label class="pick">영상 고르기<input id="file" type="file" accept="video/*"></label>
@@ -170,7 +169,7 @@
   <div class="top">
     <section class="card view">
       <div class="stage">
-        <div class="empty" id="empty"><ol class="steps"><li>휴대폰을 옆에 세우고 카메라를 켜요.</li><li>"운동 시작"을 누르고 옆모습이 보이게 서요. 누워서 할 때는 휴대폰을 가로로 놓아요. 폼롤러는 "정면 폼롤러"로 바꾸고 앞에서 찍어요.</li><li>운동한 뒤 "운동 끝"을 누르면 결과가 나와요.</li></ol></div>
+        <div class="empty" id="empty"><ol class="steps"><li>휴대폰을 옆에 세우고 카메라를 켜요.</li><li>"운동 시작"을 누르고 옆모습이 보이게 서요. 누워서 할 때는 휴대폰을 가로로 놓아요. 폼롤러는 앞에서 찍어요. 정면인지 옆모습인지는 알아서 구분해요.</li><li>운동한 뒤 "운동 끝"을 누르면 결과가 나와요.</li></ol></div>
         <div class="wrap" id="wrap" hidden><video id="video" controls playsinline muted preload="auto"></video><canvas id="overlay"></canvas></div>
       </div>
       <div class="readout">
@@ -230,6 +229,7 @@
         <label>운동할 신경 <select id="focus"></select></label>
         <label>내 움직임 한도 <input type="range" id="limit" min="5" max="60" step="1"><output id="o-limit"></output></label>
         <label id="knee-row">복재신경은 무릎을 <select id="knee-rule"><option value="extend">펼 때 당겨진다고 보기</option><option value="flex">굽힐 때 당겨진다고 보기</option></select></label>
+        <label>찍는 방향 <select id="view"><option value="auto">자동</option><option value="side">옆모습 운동</option><option value="front">정면 폼롤러</option></select></label>
         <label>분석할 다리
           <select id="leg-side"><option value="auto">자동 (잘 보이는 쪽)</option><option value="L">왼쪽</option><option value="R">오른쪽</option></select></label>
         <label><input type="checkbox" id="flip">굽힘과 폄이 반대로 나오면 체크</label>
@@ -494,6 +494,14 @@ window.Core = (() => {
   const frontSeen = (L, R) => [L, R].every(p => (p.shoulder.v ?? 1) >= MIN_VISIBILITY && (p.hip.v ?? 1) >= MIN_VISIBILITY);
   // 누우면 어느 한 길이는 짧아 보이므로, 가장 길게 보이는 것을 몸 크기로 쓴다
   const frontSize = (L, R) => Math.max(gapOf(L.shoulder, R.shoulder), gapOf(mid(L.shoulder, R.shoulder), mid(L.hip, R.hip)), thighLength(L), thighLength(R));
+  // 어깨 너비가 몸 크기의 얼마인지. 옆에서 보면 두 어깨가 겹쳐 0에 가깝고, 정면이면 크다
+  function facing(list) {
+    const v = list.filter(s => s.L && s.R && frontSeen(s.L, s.R)).map(s => gapOf(s.L.shoulder, s.R.shoulder) / frontSize(s.L, s.R)).sort((a, b) => a - b);
+    return v.length ? v[v.length >> 1] : null;
+  }
+  // 정면으로 '서' 있는지. 엎드려 팔꿈치로 받치면 다리가 뒤로 가려 짧아 보이므로, 어깨부터 발목까지가 어깨 너비보다 훨씬 길 때만 선 것이다
+  const standing = (L, R) => frontSeen(L, R) && [L, R].every(p => (p.ankle.v ?? 1) >= MIN_VISIBILITY && p.shoulder.y < p.hip.y && p.hip.y < p.knee.y && p.knee.y < p.ankle.y
+    && p.ankle.y - p.shoulder.y > 2.4 * gapOf(L.shoulder, R.shoulder));
   function frontPlace(list) {
     const mean = f => list.reduce((a, s) => a + f(s), 0) / list.length;
     return { x: mean(s => mid(s.L.hip, s.R.hip).x), y: mean(s => mid(s.L.hip, s.R.hip).y), size: mean(s => frontSize(s.L, s.R)) };
@@ -535,7 +543,7 @@ window.Core = (() => {
       return { points: Math.round(p[f.angle]), why, fix };
     });
   }
-  return { MIN_VISIBILITY, baseline, upright, place, away, frontSeen, frontPlace, frontView, createPeakFinder, reasons, usable, chiralityVote, computeAngles, score, smooth, assess, parts, classify, createTracker };
+  return { MIN_VISIBILITY, baseline, upright, place, away, frontSeen, facing, standing, frontPlace, frontView, createPeakFinder, reasons, usable, chiralityVote, computeAngles, score, smooth, assess, parts, classify, createTracker };
 })();
 </script>
 
@@ -863,6 +871,8 @@ window.Core = (() => {
     $('result').scrollIntoView({ block: 'start' });
   }
 
+  const standingFront = list => $('view').value === 'auto' && isFront() && list.length > 0 && list.every(f => f.points.both && Core.standing(...f.points.both));
+
   function stepSession() {
     const f = frames.at(-1);
     if (session.phase === 'go') {
@@ -888,8 +898,13 @@ window.Core = (() => {
       return render();
     }
     const side = chooseSide(), front = isFront();
+    // 폼롤러는 누워서 한다. 서서 정면을 보고 있으면 옆으로 돌아설 때까지 기다린다
+    if (standingFront(seen)) {
+      session.first ??= session.start;
+      if (liveNow - session.first < R.baseline.giveUp) { session.start = liveNow - wait; return; }
+    }
     const zero = !front && seen.every(f => Core.upright(f.points)) ? Core.baseline(still.map(f => f.angles), R.baseline).zero : null;
-    session = { phase: 'go', from: liveNow, side, dir, zero, at: front ? Core.frontPlace(seen.map(f => ({ L: f.points.both[0], R: f.points.both[1] }))) : Core.place(seen.map(f => f.points)) };
+    session = { phase: 'go', from: liveNow, front, side, dir, zero, at: front ? Core.frontPlace(seen.map(f => ({ L: f.points.both[0], R: f.points.both[1] }))) : Core.place(seen.map(f => f.points)) };
     shots = []; findPeak = Core.createPeakFinder();
     setGo(); recompute();
   }
@@ -1059,7 +1074,15 @@ window.Core = (() => {
     return autoSide;
   }
 
-  const isFront = () => $('view').value === 'front';
+  // 정면인지 옆모습인지 스스로 정한다. 운동 중에는 바꾸지 않고, 애매하면 앞의 판단을 지킨다
+  let facingFront = false;
+  const isFront = () => session?.front ?? ($('view').value === 'auto' ? facingFront : $('view').value === 'front');
+  function chooseFacing() {
+    const last = samples.at(-1)?.t, wide = Core.facing(mode === 'live' ? samples.filter(s => s.t >= last - 1.5) : samples);
+    const [low, high] = R.front.wide;
+    if (wide != null) facingFront = wide > (mode === 'live' && facingFront ? low : mode === 'live' ? high : (low + high) / 2);
+    document.body.classList.toggle('front', isFront());
+  }
 
   function frontFrames() {
     const ok = samples.map(s => s.L && s.R && Core.frontSeen(s.L, s.R)), first = samples.filter((s, i) => ok[i]).slice(0, 6);
@@ -1071,6 +1094,7 @@ window.Core = (() => {
   }
 
   function recompute() {
+    chooseFacing();
     const side = chooseSide();
     const pts = samples.map(s => s[side] && Object.values(Core.usable(s[side])).some(Boolean) ? s[side] : null);
     const vote = samples.flatMap(s => [s.L, s.R]).reduce((a, p) => a + (p ? Core.chiralityVote(p) : 0), 0);
@@ -1172,17 +1196,17 @@ window.Core = (() => {
     else if (notice) text = notice.text;
     else if (phase === 'ready') {
       const left = R.baseline.wait - (liveNow - session.start);
-      text = session.first != null ? '다리를 찾는 중이에요. 그대로 계세요' : left > 0 ? `${Math.ceil(left)}초 뒤 시작해요. ${isFront() ? '앞모습이' : '옆모습이'} 보이게 자리를 잡으세요` : '그대로 가만히 계세요';
+      text = standingFront(frames.filter(x => x.points).slice(-3)) ? '정면으로 서 있어요. 옆으로 돌아서 주세요' : session.first != null ? '다리를 찾는 중이에요. 그대로 계세요' : left > 0 ? `${Math.ceil(left)}초 뒤 시작해요. ${!f?.points ? '자리를 잡으세요' : isFront() ? '정면으로 보여요' : '옆모습으로 보여요'}` : '그대로 가만히 계세요';
     }
     else if (phase === 'done') text = '끝났어요. 아래 결과를 보세요';
-    else if (!f?.angles && !f?.front) text = isFront() ? '몸이 안 보여요. 앞에서 어깨와 골반이 보이게 해 주세요' : '다리가 안 보여요. 어깨부터 발끝까지 보이게 해 주세요';
+    else if (!f?.angles && !f?.front) text = $('view').value === 'front' ? '몸이 안 보여요. 앞에서 어깨와 골반이 보이게 해 주세요' : '다리가 안 보여요. 어깨부터 발끝까지 보이게 해 주세요';
     else if (phase === 'go' && f.away) text = '쉬는 중. 제자리로 돌아오면 이어서 세요';
     else if (info?.unstable) text = '다리를 찾는 중이에요';
     else if (info?.level) {
       tone = 'w' + info.level;
       text = ['', '조심하세요', f.front ? '몸을 바로 하세요' : '더 작게 하세요', '멈추세요'][info.level] + '. ' + warnText(info.warnings[0]);
     }
-    else if (phase === 'go') text = f.front ? '천천히 미세요' : '작게, 천천히 움직이세요';
+    else if (phase === 'go') text = f.front ? '정면이에요. 천천히 미세요' : '작게, 천천히 움직이세요';
     else text = phase === 'file' ? '이 장면에는 경고가 없어요' : '아래 "운동 시작"을 누르세요';
     el.hidden = !frames.length;
     el.dataset.tone = tone;
@@ -1394,7 +1418,6 @@ window.Core = (() => {
   };
   $('limit').onchange = reshoot;
   $('view').onchange = () => {
-    document.body.classList.toggle('front', isFront());
     if (mode === 'live') { session = null; shots = []; tracker = altTracker = null; $('result').hidden = true; setGo(); }
     recompute(); reshoot();
   };
