@@ -22,7 +22,7 @@ window.STRETCH_RULES = {
   compare: { nerves: ['saphenous', 'sciatic'], seconds: 0.8, points: 6 },
 
   // 신경 점수가 이 값 이상이면 "많이 당겨짐"으로 알립니다. (의학 기준이 아니라 이 도구의 눈금)
-  highScore: 70,
+  highScore: 75,
 
   // 운동 분석: 횟수, 슬라이더/텐셔너 구분, 경고
   exercise: {
@@ -58,17 +58,18 @@ window.STRETCH_RULES = {
   nerves: [
     // [근거 약함] 복재신경을 직접 잰 연구는 찾지 못함. 엉덩이를 뒤로 펼 때 당겨진다는 데는 임상 자료들이 같음.
     // 무릎은 자료마다 달라서(펼 때 / 굽힐 때) 두 가지를 다 두고 화면에서 고른다.
+    // 똑바로 서 있을 때(모두 0도)가 "많이 당겨짐"이 되지 않도록 엉덩이는 0도부터 센다.
     { id: 'saphenous', name: '복재신경', color: '#257de0', watch: 'sciatic', forward: [5, 12, 20], factors: [
-      { angle: 'hip',  from: 20, to: -20, weight: 0.5 },
-      { angle: 'knee', from: 90, to: 0,   weight: 0.5 },
+      { angle: 'hip',  from: 0,  to: -30, weight: 0.4 },
+      { angle: 'knee', from: 90, to: 0,   weight: 0.6 },
     ], alt: [   // 무릎을 굽힐 때 당겨진다고 볼 때
-      { angle: 'hip',  from: 20, to: -20, weight: 0.5 },
-      { angle: 'knee', from: 0,  to: 120, weight: 0.5 },
+      { angle: 'hip',  from: 0,  to: -30, weight: 0.4 },
+      { angle: 'knee', from: 0,  to: 120, weight: 0.6 },
     ]},
     // [방향은 근거 있음, 비중은 어림] 무릎을 굽힐 때 신경이 움직임(초음파). 복재신경의 '펼 때' 규칙과 반대
     { id: 'femoral', name: '대퇴신경', color: '#00b894', dashed: true, watch: 'sciatic', forward: [5, 12, 20], factors: [
-      { angle: 'hip',  from: 20, to: -20, weight: 0.5 },
-      { angle: 'knee', from: 0,  to: 120, weight: 0.5 },
+      { angle: 'hip',  from: 0,  to: -30, weight: 0.4 },
+      { angle: 'knee', from: 0,  to: 120, weight: 0.6 },
     ]},
     // [방향은 근거 있음, 비중은 어림]
     { id: 'sciatic', name: '좌골신경', color: '#f47230', factors: [
