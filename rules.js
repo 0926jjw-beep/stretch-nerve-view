@@ -24,12 +24,26 @@ window.STRETCH_RULES = {
   // 신경 점수가 이 값 이상이면 "많이 당겨짐"으로 알립니다. (의학 기준이 아니라 이 도구의 눈금)
   highScore: 70,
 
+  // 운동 분석: 횟수, 슬라이더/텐셔너 구분, 경고
+  exercise: {
+    focus: 'saphenous',        // 처음에 고를 신경
+    rangeLimit: 15,            // 내 움직임 한도(도). 화면에서 바꿀 수 있음
+    rangeSteps: [1, 1.5, 2],   // 한도의 몇 배를 넘으면 노랑 / 주황 / 빨강
+    riseSteps: [10, 20, 30],   // 같이 지켜보는 신경(watch)이 몇 점 오르면 노랑 / 주황 / 빨강
+    window: 4,                 // 최근 몇 초의 움직임을 볼지
+    maxSpeed: 200,             // 1초에 이보다 많은 각도(도)가 바뀌면 잘못 잡은 것으로 보고 뺌
+    minMove: 6,                // 이보다 작은 흔들림(도)은 횟수로 세지 않음
+    // 한 관절이 당긴 만큼 다른 관절이 얼마나 풀어 줬는지의 비율
+    sliderRatio: 0.35,         // 이 이상 풀어 주면 슬라이더
+    tensionerRatio: 0.2,       // 이보다 덜 풀어 주면 텐셔너 (사이는 섞임)
+  },
+
   // 위험 신호(레드 플래그) 목록. level은 셋 중 하나입니다.
   //   emergency 멈추고 바로 응급실 / doctor 멈추고 진료 / caution 주의
   redFlags: [
     { id: 'bladder',  level: 'emergency', text: '소변·대변을 보기 어렵거나 새고, 또는 사타구니·엉덩이 안쪽 감각이 둔하다' },
     { id: 'weakness', level: 'emergency', text: '다리 힘이 갑자기 또는 점점 빠진다 (발목이 안 들려 발이 끌리는 것 포함)' },
-    { id: 'both',     level: 'emergency', text: '양쪽 다리가 함께 저리거나 힘이 빠진다' },
+    { id: 'both',     level: 'emergency', text: '전에 없던 저림이나 힘 빠짐이 양쪽 다리에 함께 새로 생겼다 (원래 있던 증상이면 체크하지 않기)' },
     { id: 'clot',     level: 'emergency', text: '한쪽 종아리가 붓고 뜨겁고 아프다 (숨이 차거나 가슴이 아프면 바로 119)' },
     { id: 'injury',   level: 'emergency', text: '크게 넘어지거나 부딪힌 뒤 아프고, 발을 딛기 어렵다' },
     { id: 'systemic', level: 'doctor',    text: '열이 나거나 이유 없이 살이 빠졌거나 암을 앓은 적이 있는데, 허리·다리가 아프다' },
@@ -39,29 +53,41 @@ window.STRETCH_RULES = {
     { id: 'history',  level: 'caution',   text: '최근 허리·다리를 다쳤거나 수술했다, 또는 디스크·협착증 진단을 받았다' },
   ],
 
+  // watch:   이 신경을 운동할 때 같이 당겨지면 안 되는 신경
+  // forward: 다리가 몸 앞으로 몇 도 넘어가면 노랑 / 주황 / 빨강
   nerves: [
-    { id: 'saphenous', name: '복재신경', color: '#257de0', factors: [
+    // [근거 약함] 복재신경을 직접 잰 연구는 찾지 못함. 엉덩이를 뒤로 펼 때 당겨진다는 데는 임상 자료들이 같음.
+    // 무릎은 자료마다 달라서(펼 때 / 굽힐 때) 두 가지를 다 두고 화면에서 고른다.
+    { id: 'saphenous', name: '복재신경', color: '#257de0', watch: 'sciatic', forward: [5, 12, 20], factors: [
       { angle: 'hip',  from: 20, to: -20, weight: 0.5 },
       { angle: 'knee', from: 90, to: 0,   weight: 0.5 },
-    ]},
-    // 대퇴신경은 허벅지 앞쪽을 지나므로 복재신경과 반대로 무릎을 "굽힐 때" 당겨집니다.
-    { id: 'femoral', name: '대퇴신경', color: '#00b894', dashed: true, factors: [
+    ], alt: [   // 무릎을 굽힐 때 당겨진다고 볼 때
       { angle: 'hip',  from: 20, to: -20, weight: 0.5 },
       { angle: 'knee', from: 0,  to: 120, weight: 0.5 },
     ]},
+    // [방향은 근거 있음, 비중은 어림] 무릎을 굽힐 때 신경이 움직임(초음파). 복재신경의 '펼 때' 규칙과 반대
+    { id: 'femoral', name: '대퇴신경', color: '#00b894', dashed: true, watch: 'sciatic', forward: [5, 12, 20], factors: [
+      { angle: 'hip',  from: 20, to: -20, weight: 0.5 },
+      { angle: 'knee', from: 0,  to: 120, weight: 0.5 },
+    ]},
+    // [방향은 근거 있음, 비중은 어림]
     { id: 'sciatic', name: '좌골신경', color: '#f47230', factors: [
       { angle: 'hip',   from: 0,  to: 90, weight: 0.4 },
       { angle: 'knee',  from: 90, to: 0,  weight: 0.4 },
       { angle: 'ankle', from: 0,  to: 20, weight: 0.2 },
     ]},
+    // [방향은 근거 있음, 비중은 연구 숫자에서 어림] 발목 근처에서는 발등 당김의 몫이 크다:
+    // 발등 당김만으로 약 3.9%, 다리 들어 올리기 전체로 약 8% 늘어남 → 절반 정도로 잡음
     { id: 'tibial', name: '경골신경', color: '#f2a600', dashed: true, factors: [
-      { angle: 'hip',   from: 0,  to: 90, weight: 0.4 },
-      { angle: 'knee',  from: 90, to: 0,  weight: 0.4 },
-      { angle: 'ankle', from: 0,  to: 20, weight: 0.2 },
+      { angle: 'hip',   from: 0,  to: 90, weight: 0.25 },
+      { angle: 'knee',  from: 90, to: 0,  weight: 0.25 },
+      { angle: 'ankle', from: 0,  to: 20, weight: 0.5 },
     ]},
+    // [비중까지 근거 있음] 얕은비골신경 시신 연구: 발끝 폄 59%, 안쪽 돌림 33%, 나머지 약 8%
     { id: 'peroneal', name: '비골신경', color: '#ee7fac', factors: [
-      { angle: 'ankle',     from: 0, to: -45, weight: 0.6 },
-      { angle: 'inversion', from: 0, to: 30,  weight: 0.4 },
+      { angle: 'ankle',     from: 0, to: -45, weight: 0.59 },
+      { angle: 'inversion', from: 0, to: 30,  weight: 0.33 },
+      { angle: 'hip',       from: 0, to: 90,  weight: 0.08 },
     ]},
   ],
 
