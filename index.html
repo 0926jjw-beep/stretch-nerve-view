@@ -70,6 +70,24 @@
   #summary { margin:4px 0 0; }
   footer { text-align:center; color:var(--sub); padding:4px 0 12px; }
   footer strong { color:var(--ink); }
+  /* 카메라를 켰을 때: 영상을 크게, 판정과 각도는 발을 가리지 않게 영상 위쪽에 */
+  .live .top { grid-template-columns:minmax(0,2.2fr) minmax(0,1fr); }
+  .live .body { grid-template-columns:minmax(0,1fr); }
+  .live .view { align-self:start; position:relative; padding:0; overflow:hidden; background:#111; }
+  .live .wrap { display:block; }
+  .live video { display:block; width:100%; height:auto; max-height:calc(100vh - 76px); max-height:calc(100dvh - 76px); border-radius:0; object-fit:contain; }
+  .live .wrap canvas { object-fit:contain; }
+  .live .readout { position:absolute; top:8px; left:8px; right:8px; pointer-events:none; }
+  .live #now { margin:0; font-size:20px; line-height:1.3; }
+  .live .angles { margin-top:6px; padding:6px 10px; border-radius:6px; background:#000a; color:#fff; }
+  .live .angles div { border:0; padding:0; }
+  .live .angles span { color:#ddd; }
+  .live .angles { grid-template-columns:1.4fr 1fr 1.2fr; }
+  .live .angles b { font-size:clamp(14px,4vw,18px); white-space:nowrap; }
+  .live header { position:sticky; top:0; z-index:2; background:var(--bg); padding:8px 0; margin:-8px 0; }
+  .live h1, .live .auto, .live .pick, .live.running #info { display:none; }
+  .live header button { flex:1; padding:10px; font-weight:600; }
+  @media (max-width:900px) { .live .top { grid-template-columns:minmax(0,1fr); } .live .view { margin:0 -16px; border:0; border-radius:0; } }
   @media (max-width:900px) { .top { grid-template-columns:minmax(0,1fr); } }
   @media (max-width:480px) { .body { grid-template-columns:minmax(0,1fr); } }
 </style>
@@ -84,22 +102,24 @@
     <button id="cancel" hidden>분석 멈추기</button>
     <label class="pick">영상 고르기<input id="file" type="file" accept="video/*"></label>
   </header>
-  <div>
+  <div id="info">
     <div id="status" role="status">옆에서 찍은 영상을 골라 주세요. 영상은 이 기기 안에서만 분석되고 어디에도 올라가지 않아요.</div>
     <progress id="progress" max="1" value="0" hidden></progress>
   </div>
 
   <div class="top">
-    <section class="card">
+    <section class="card view">
       <div class="stage">
         <div class="empty" id="empty">어깨부터 발끝까지 화면에 다 나오고<br>카메라가 몸의 정확히 옆에 있으면 가장 잘 돼요.</div>
         <div class="wrap" id="wrap" hidden><video id="video" controls playsinline muted preload="auto"></video><canvas id="overlay"></canvas></div>
       </div>
+      <div class="readout">
       <div id="now" hidden></div>
       <div class="angles">
         <div><span>엉덩이</span><b id="a-hip">–</b></div>
         <div><span>무릎</span><b id="a-knee">–</b></div>
         <div><span>발목</span><b id="a-ankle">–</b></div>
+      </div>
       </div>
     </section>
 
@@ -307,6 +327,7 @@ window.Core = (() => {
     stream?.getTracks().forEach(t => t.stop());
     stream = null;
     video.srcObject = null;
+    document.body.classList.remove('live', 'running');
     $('switch').hidden = true; $('wrap').classList.remove('mirror');
     $('wrap').hidden = true; $('empty').hidden = false;
     $('live').textContent = '카메라로 실시간 보기';
@@ -353,6 +374,8 @@ window.Core = (() => {
       s.getVideoTracks()[0].onended = () => { if (stream === s) { job++; stopLive(); status('카메라 연결이 끊겼어요.', true); } };
       video.controls = false; video.srcObject = s;
       $('switch').hidden = false;
+      document.body.classList.add('live');
+      scrollTo(0, 0);
       // 앞 카메라는 거울처럼 보여 준다 (각도 계산에는 영향 없음)
       $('wrap').classList.toggle('mirror', s.getVideoTracks()[0].getSettings().facingMode === 'user');
       $('empty').hidden = true; $('wrap').hidden = false;
@@ -361,6 +384,7 @@ window.Core = (() => {
       const landmarker = await getLandmarker();
       if (mine !== job) return;
       status('실시간으로 보는 중. 어깨부터 발끝까지 옆모습이 보이게 서 주세요. 영상은 저장되지 않아요.');
+      document.body.classList.add('running');
       const start = performance.now(), base = clock;
       let last = -1;
       const tick = () => {
