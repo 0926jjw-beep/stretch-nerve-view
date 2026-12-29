@@ -30,6 +30,7 @@
   .wrap canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
   .auto { display:flex; align-items:center; gap:6px; font-size:14px; }
   .mirror video, .mirror canvas { transform:scaleX(-1); }
+  #split { display:none; }
   .empty { padding:72px 16px; color:var(--sub); border:2px dashed var(--line); border-radius:6px; line-height:1.7; }
   #now { margin-top:10px; padding:10px 12px; border-radius:6px; background:#eef0f2; font-size:18px; font-weight:700; }
   #now[data-tone=high] { background:#fff0c9; }
@@ -111,6 +112,20 @@
   @media (max-width:900px) {
     .top, .live .top { grid-template-columns:minmax(0,1fr); }
     .live .view { margin:0 -16px; border:0; border-radius:0; }
+    /* 휴대폰: 영상 아래에 "아래 항목 같이 보기" 버튼 자리를 남긴다 */
+    .live #split { display:block; width:100%; border:0; border-radius:0; padding:12px; font-weight:700; color:var(--accent); }
+    .live video { max-height:calc(100vh - 124px); max-height:calc(100dvh - 124px); }
+    /* 같이 보기: 작은 영상과 판정을 위에 붙여 두고 아래 항목을 넘겨 본다 */
+    .live.split .top { display:contents; }
+    .live.split .view { position:sticky; top:58px; z-index:1; display:grid; grid-template-columns:42% minmax(0,1fr); }
+    .live.split video { height:34vh; height:34dvh; }
+    .live.split .readout { position:static; padding:6px; align-self:center; }
+    .live.split #now { font-size:15px; padding:6px 8px; }
+    .live.split #set { font-size:14px; padding:5px 8px; gap:2px 10px; }
+    .live.split .angles { padding:5px 8px; gap:4px; }
+    .live.split .angles span { font-size:11px; }
+    .live.split .angles b { font-size:12px; white-space:normal; }
+    .live.split #split { grid-column:1 / -1; padding:8px; }
   }
   @media (max-width:480px) {
     .body { grid-template-columns:minmax(0,1fr); }
@@ -120,7 +135,7 @@
     .auto { order:1; width:100%; }
     header > button, .pick { flex:1; text-align:center; padding:10px 8px; font-weight:600; white-space:nowrap; }
     .empty { padding:36px 16px; }
-    .live #set { font-size:17px; }
+    .live:not(.split) #set { font-size:17px; }
   }
 </style>
 </head>
@@ -156,6 +171,7 @@
         <div><span>발목</span><b id="a-ankle">–</b></div>
       </div>
       </div>
+      <button id="split"></button>
     </section>
 
     <section class="card">
@@ -724,6 +740,17 @@ window.Core = (() => {
     job++; stopLive();   // 휴대폰은 먼저 끄지 않으면 다른 카메라가 켜지지 않는다
     startLive();
   };
+
+  // 휴대폰에서 카메라를 크게 볼지, 작게 위에 두고 아래 항목을 같이 볼지
+  function setSplit(on) {
+    document.body.classList.toggle('split', on);
+    $('split').textContent = on ? '카메라 크게 보기' : '아래 항목 같이 보기';
+    try { localStorage.setItem('split', on ? 'on' : 'off'); } catch {}
+  }
+  $('split').onclick = () => { setSplit(!document.body.classList.contains('split')); scrollTo(0, 0); };
+  let splitSaved = false;
+  try { splitSaved = localStorage.getItem('split') === 'on'; } catch {}
+  setSplit(splitSaved);
 
   let stoppedByUser = false;
   // auto: 버튼을 누르지 않고 저절로 시작한 경우. 실패해도 빨간 오류 대신 안내만 한다
