@@ -17,7 +17,8 @@
   h2 { font-size:15px; margin:0; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px; min-width:0; }
   .top { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:12px; }
-  .pick { background:var(--accent); color:#fff; border-radius:6px; padding:8px 16px; cursor:pointer; font-weight:600; }
+  .pick { border:1px solid #c5c9ce; background:#fff; border-radius:6px; padding:6px 14px; cursor:pointer; }
+  body:not(.live) #live { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
   .pick:focus-within { outline:3px solid #9dc8f7; }
   .pick input { position:absolute; opacity:0; width:1px; height:1px; }
   button, select { font:inherit; padding:6px 10px; border:1px solid #c5c9ce; border-radius:6px; background:#fff; }
@@ -30,7 +31,17 @@
   .wrap canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
   .auto { display:flex; align-items:center; gap:6px; font-size:14px; }
   .mirror video, .mirror canvas { transform:scaleX(-1); }
-  #split { display:none; }
+  #bar { display:none; }
+  .live.running #bar { display:flex; gap:8px; padding:8px; background:#fff; }
+  #bar button { padding:12px 8px; font-weight:700; }
+  #go { flex:2; font-size:18px; background:var(--accent); color:#fff; border-color:var(--accent); }
+  #go[data-on] { background:#191919; border-color:#191919; }
+  #split { flex:1; display:none; }
+  .steps { margin:0; padding-left:22px; text-align:left; display:inline-block; }
+  #result h2 { font-size:15px; color:var(--sub); }
+  #r-title { margin:6px 0; padding:12px; border-radius:6px; font-size:20px; font-weight:700; line-height:1.35; }
+  #r-title:not([class*=lv]) { background:#eef0f2; }
+  #result p { margin:6px 0; }
   .empty { padding:72px 16px; color:var(--sub); border:2px dashed var(--line); border-radius:6px; line-height:1.7; }
   #now { margin-top:10px; padding:10px 12px; border-radius:6px; background:#eef0f2; font-size:18px; font-weight:700; }
   #now[data-tone=high] { background:#fff0c9; }
@@ -38,21 +49,19 @@
   #now[data-tone=w2], .lv2 { background:#f0862b; color:#191919; }
   #now[data-tone=w3], #now[data-tone=stop], .lv3 { background:#b3261e; color:#fff; }
   #set { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:6px; padding:6px 12px; border-radius:6px; background:#eef0f2; font-weight:700; font-size:17px; }
-  .live #set { background:#000a; color:#fff; font-size:20px; }
+  .live #set { background:#000a; color:#fff; font-size:34px; line-height:1.2; width:max-content; }
   .row { display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center; margin-top:8px; }
   .row label { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
   input[type=text], textarea { font:inherit; padding:6px 10px; border:1px solid #c5c9ce; border-radius:6px; max-width:100%; }
   summary { cursor:pointer; font-weight:700; padding:4px 0; }
   .card > details > summary { font-size:15px; }
   .box { padding:8px 12px; border-radius:6px; }
-  .levels { display:flex; flex-wrap:wrap; gap:6px; font-size:13px; margin-top:8px; }
-  .levels span { padding:2px 8px; border-radius:4px; }
   .log { border-top:1px solid var(--line); padding:10px 0; }
   .log h3 { font-size:15px; margin:0; }
   .log p { margin:2px 0; font-size:14px; color:var(--sub); }
   .log .react { display:grid; grid-template-columns:auto auto minmax(0,1fr); gap:6px 10px; align-items:center; margin-top:6px; font-size:14px; }
   .log input { width:100%; }
-  .shot { display:grid; grid-template-columns:minmax(96px,30%) minmax(0,1fr); gap:12px; border-top:1px solid var(--line); padding:12px 0; }
+  .shot { display:grid; grid-template-columns:clamp(96px,30%,220px) minmax(0,1fr); gap:12px; border-top:1px solid var(--line); padding:12px 0; }
   .shot img { width:100%; border-radius:6px; display:block; }
   .shot h3 { font-size:15px; margin:0 0 4px; }
   .shot ul, .guide ol { margin:4px 0; padding-left:20px; }
@@ -70,11 +79,11 @@
   .angles div { border-top:1px solid var(--line); padding-top:6px; }
   .angles span { color:var(--sub); font-size:13px; display:block; }
   .angles b { font-size:18px; font-variant-numeric:tabular-nums; }
-  .body { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(180px,1fr); gap:12px; }
   #leg { width:100%; height:auto; }
   #leg text { font-size:17px; font-weight:600; fill:var(--ink); stroke:#fff; stroke-width:4px; paint-order:stroke; text-anchor:middle; dominant-baseline:middle; }
   #leg .num { font-size:13px; stroke:none; }
   .meters h3 { font-size:13px; color:var(--sub); margin:0 0 4px; }
+  .two { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:4px 24px; margin:8px 0; }
   .meter { margin-bottom:7px; font-size:13px; }
   .meter p { margin:0; display:flex; justify-content:space-between; gap:6px; }
   .meter b { font-variant-numeric:tabular-nums; }
@@ -94,17 +103,12 @@
   footer strong { color:var(--ink); }
   /* 카메라를 켰을 때: 영상을 크게, 판정과 각도는 발을 가리지 않게 영상 위쪽에 */
   .live .top { grid-template-columns:minmax(0,2.2fr) minmax(0,1fr); }
-  .live .body { grid-template-columns:minmax(0,1fr); }
   .live .view { align-self:start; position:relative; padding:0; overflow:hidden; background:#111; }
   .live .wrap { display:block; }
   .live video { display:block; width:100%; height:auto; max-height:calc(100vh - 76px); max-height:calc(100dvh - 76px); border-radius:0; object-fit:contain; }
   .live .wrap canvas { object-fit:contain; }
   .live .readout { position:absolute; top:8px; left:8px; right:8px; pointer-events:none; }
-  .live #now { margin:0; font-size:20px; line-height:1.3; }
-  .live .angles { grid-template-columns:1.4fr 1fr 1.2fr; margin-top:6px; padding:6px 10px; border-radius:6px; background:#000a; color:#fff; }
-  .live .angles div { border:0; padding:0; }
-  .live .angles span { color:#ddd; }
-  .live .angles b { font-size:clamp(14px,4vw,18px); white-space:nowrap; }
+  .live #now { margin:0; font-size:22px; line-height:1.3; }
   .live header { position:sticky; top:0; z-index:2; background:var(--bg); padding:8px 0; margin:-8px 0; }
   .live h1, .live #due, .live .auto, .live .pick, .live.running #info { display:none; }
   .live header { flex-wrap:nowrap; }
@@ -112,81 +116,101 @@
   @media (max-width:900px) {
     .top, .live .top { grid-template-columns:minmax(0,1fr); }
     .live .view { margin:0 -16px; border:0; border-radius:0; }
-    /* 휴대폰: 영상 아래에 "아래 항목 같이 보기" 버튼 자리를 남긴다 */
-    .live #split { display:block; width:100%; border:0; border-radius:0; padding:12px; font-weight:700; color:var(--accent); }
-    .live video { max-height:calc(100vh - 124px); max-height:calc(100dvh - 124px); }
+    /* 휴대폰: 영상 아래에 시작 버튼 자리를 남긴다 */
+    #split { display:block; }
+    .live video { max-height:calc(100vh - 142px); max-height:calc(100dvh - 142px); }
     /* 같이 보기: 작은 영상과 판정을 위에 붙여 두고 아래 항목을 넘겨 본다 */
     .live.split .top { display:contents; }
     .live.split .view { position:sticky; top:58px; z-index:1; display:grid; grid-template-columns:42% minmax(0,1fr); }
     .live.split video { height:34vh; height:34dvh; }
     .live.split .readout { position:static; padding:6px; align-self:center; }
     .live.split #now { font-size:15px; padding:6px 8px; }
-    .live.split #set { font-size:14px; padding:5px 8px; gap:2px 10px; }
-    .live.split .angles { padding:5px 8px; gap:4px; }
-    .live.split .angles span { font-size:11px; }
-    .live.split .angles b { font-size:12px; white-space:normal; }
-    .live.split #split { grid-column:1 / -1; padding:8px; }
+    .live.split #set { font-size:22px; }
+    .live.split #bar { grid-column:1 / -1; }
+    .live.split #result { scroll-margin-top:calc(34vh + 146px); scroll-margin-top:calc(34dvh + 146px); }   /* 붙어 있는 영상에 가리지 않게 */
+  }
+  /* 휴대폰을 가로로 놓았을 때(누워서 하는 운동): 영상을 화면 높이에 맞추고 버튼은 옆에 */
+  @media (max-height:500px) and (orientation:landscape) {
+    .live header { position:static; }
+    .live .view, .live.split .view { position:relative; top:0; display:grid; grid-template-columns:minmax(0,1fr) 150px; }
+    .live video, .live.split video { height:auto; max-height:100vh; max-height:100dvh; }
+    .live .readout, .live.split .readout { position:absolute; right:158px; padding:0; }
+    .live.running #bar, .live.split #bar { flex-direction:column; justify-content:center; grid-column:2; }
+    #go, #split { flex:none; }
+    .live.split #result { scroll-margin-top:8px; }
   }
   @media (max-width:480px) {
-    .body { grid-template-columns:minmax(0,1fr); }
     #leg text { font-size:23px; }
     #leg .num { font-size:15px; }
     h1 { width:100%; }
     .auto { order:1; width:100%; }
     header > button, .pick { flex:1; text-align:center; padding:10px 8px; font-weight:600; white-space:nowrap; }
     .empty { padding:36px 16px; }
-    .live:not(.split) #set { font-size:17px; }
   }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>스트레칭 신경·근육 보기</h1>
+    <h1>스트레칭 신경 보기</h1>
     <label class="auto"><input type="checkbox" id="auto" checked>카메라 자동 시작</label>
-    <button id="live">카메라로 실시간 보기</button>
-    <button id="zero" hidden>기준 맞추기</button>
+    <button id="live">카메라 켜기</button>
     <button id="switch" hidden>카메라 전환</button>
     <button id="cancel" hidden>분석 멈추기</button>
     <label class="pick">영상 고르기<input id="file" type="file" accept="video/*"></label>
   </header>
   <div id="due" class="due" hidden></div>
   <div id="info">
-    <div id="status" role="status">카메라를 켜거나 옆에서 찍은 영상을 골라 주세요. 영상은 이 기기 안에서만 분석되고 어디에도 올라가지 않아요.</div>
+    <div id="status" role="status">다리 운동을 옆에서 찍으면, 다리가 너무 크게 움직이거나 신경이 많이 당겨진 순간을 찾아 알려 줘요. 영상은 이 기기 밖으로 나가지 않아요.</div>
     <progress id="progress" max="1" value="0" hidden></progress>
   </div>
 
   <div class="top">
     <section class="card view">
       <div class="stage">
-        <div class="empty" id="empty">어깨부터 발끝까지 화면에 다 나오고<br>카메라가 몸의 정확히 옆에 있으면 가장 잘 돼요.</div>
+        <div class="empty" id="empty"><ol class="steps"><li>휴대폰을 옆에 세우고 카메라를 켜요.</li><li>"운동 시작"을 누르고 옆모습이 보이게 서요. 누워서 할 때는 휴대폰을 가로로 놓아요.</li><li>운동한 뒤 "운동 끝"을 누르면 결과가 나와요.</li></ol></div>
         <div class="wrap" id="wrap" hidden><video id="video" controls playsinline muted preload="auto"></video><canvas id="overlay"></canvas></div>
       </div>
       <div class="readout">
       <div id="now" hidden></div>
       <div id="set" hidden></div>
+      </div>
+      <div id="bar"><button id="go">운동 시작</button><button id="split"></button></div>
+    </section>
+
+    <section class="card">
+      <h2>지금 다리 모습</h2>
+      <svg id="leg" viewBox="-60 0 600 440" role="img" aria-label="현재 자세의 다리 그림. 신경과 근육이 당겨지면 빨강, 풀리면 파랑"></svg>
+      <div class="scale">풀림 <i></i> 당겨짐</div>
       <div class="angles">
         <div><span>엉덩이</span><b id="a-hip">–</b></div>
         <div><span>무릎</span><b id="a-knee">–</b></div>
         <div><span>발목</span><b id="a-ankle">–</b></div>
       </div>
-      </div>
-      <button id="split"></button>
-    </section>
-
-    <section class="card">
-      <div class="body">
-        <div>
-          <svg id="leg" viewBox="-60 0 600 440" role="img" aria-label="현재 자세의 다리 그림. 신경과 근육이 당겨지면 빨강, 풀리면 파랑"></svg>
-          <div class="scale">풀림 <i></i> 당겨짐</div>
-        </div>
-        <div class="meters">
-          <h3>신경 (가는 줄)</h3><div id="m-nerves"></div>
-          <h3>근육 (굵은 띠)</h3><div id="m-muscles"></div>
-        </div>
-      </div>
     </section>
   </div>
+
+  <section class="card" id="result" hidden>
+    <h2>운동 결과</h2>
+    <div id="r-title"></div>
+    <p id="r-body"></p>
+    <p id="r-kind"></p>
+    <div id="shots"></div>
+    <button id="share">결과 공유하기</button>
+    <p class="note">사진은 "결과 공유하기"를 누를 때만 밖으로 나가고, 페이지를 닫으면 사라져요. 얼굴은 회색으로 가리지만 빠질 수 있으니 보내기 전에 확인하세요. 이 결과는 각도로 어림한 것이고 진단이 아니에요.</p>
+  </section>
+
+  <section class="card">
+    <h2>운동 기록</h2>
+    <p class="note">이 기기의 이 브라우저에만 저장돼요. 오래 안 열거나 방문 기록을 지우면 사라질 수 있으니, 중요한 기록은 복사해서 메모에 남겨 두세요.</p>
+    <div class="row">
+      <label>운동 이름 <input type="text" id="log-name" maxlength="40" placeholder="예: 서서 하는 슬라이더"></label>
+      <button id="log-save">이 운동 기록하기</button>
+      <button id="log-copy">기록 복사</button>
+      <span id="log-msg" class="note" role="status"></span>
+    </div>
+    <div id="logs"></div>
+  </section>
 
   <section class="card">
     <details>
@@ -198,21 +222,12 @@
   </section>
 
   <section class="card">
-    <h2>운동 분석</h2>
-    <div class="row">
-      <label>운동할 신경 <select id="focus"></select></label>
-      <label>내 움직임 한도 <input type="range" id="limit" min="5" max="60" step="1"><output id="o-limit"></output></label>
-      <label id="knee-row">복재신경은 무릎을 <select id="knee-rule"><option value="extend">펼 때 당겨진다고 보기</option><option value="flex">굽힐 때 당겨진다고 보기</option></select></label>
-      <button id="recount">횟수 다시 세기</button>
-    </div>
-    <div class="row"><span id="zero-info"></span><button id="zero-clear" hidden>기준 지우기</button></div>
-    <p id="explain"></p>
-    <p id="disagree" class="box lv1" hidden></p>
-    <div class="levels"><span class="lv1">노랑: 주의</span><span class="lv2">주황: 범위 줄이기</span><span class="lv3">빨강: 멈추고 쉬기</span></div>
-    <p class="note">카메라로 잰 각도는 몇 도쯤 흔들릴 수 있어요. 한도를 너무 작게 잡으면 가만히 있어도 경고가 나올 수 있어요.</p>
     <details>
-      <summary>자세한 설정</summary>
+      <summary>설정</summary>
       <div class="row">
+        <label>운동할 신경 <select id="focus"></select></label>
+        <label>내 움직임 한도 <input type="range" id="limit" min="5" max="60" step="1"><output id="o-limit"></output></label>
+        <label id="knee-row">복재신경은 무릎을 <select id="knee-rule"><option value="extend">펼 때 당겨진다고 보기</option><option value="flex">굽힐 때 당겨진다고 보기</option></select></label>
         <label>분석할 다리
           <select id="leg-side"><option value="auto">자동 (잘 보이는 쪽)</option><option value="L">왼쪽</option><option value="R">오른쪽</option></select></label>
         <label><input type="checkbox" id="flip">굽힘과 폄이 반대로 나오면 체크</label>
@@ -220,33 +235,22 @@
         <label>다리 옆으로 벌림 <input type="range" id="abduction" min="0" max="45" value="0"><output id="o-abduction">0°</output></label>
         <span class="note">돌림과 벌림은 옆 영상에서 잴 수 없어 직접 넣어요.</span>
       </div>
+      <p class="note">카메라로 잰 각도는 몇 도쯤 흔들려요. 한도를 너무 작게 잡으면 가만히 있어도 경고가 나올 수 있어요.</p>
     </details>
   </section>
 
   <section class="card">
-    <h2>많이 당겨진 순간</h2>
-    <p class="note">많이 당겨지거나 경고가 뜨면 저절로 찍어서 이유를 적어요. 사진은 이 화면에만 있고 어디에도 보내지 않아요. 페이지를 닫으면 사라져요.</p>
-    <button id="shots-clear" hidden>모두 지우기</button>
-    <div id="shots"></div>
-  </section>
-
-  <section class="card">
-    <h2>시간에 따른 신경 당김 (0~100)</h2>
+    <details id="more">
+    <summary>자세한 점수와 그래프</summary>
+      <div class="meters two">
+        <div><h3>신경 (가는 줄)</h3><div id="m-nerves"></div></div>
+        <div><h3>근육 (굵은 띠)</h3><div id="m-muscles"></div></div>
+      </div>
+    <h3>시간에 따른 신경 당김 (0~100)</h3>
     <div class="legend" id="legend"></div>
     <svg id="chart" role="img" aria-label="신경별 당김 정도 선 그래프"></svg>
     <p id="summary"></p>
-  </section>
-
-  <section class="card">
-    <h2>운동 기록</h2>
-    <p class="note">이 기기의 이 브라우저에만 저장돼요. 오래 안 열거나 방문 기록을 지우면 사라질 수 있으니, 중요한 기록은 복사해서 메모에 남겨 두세요.</p>
-    <div class="row">
-      <label>운동 이름 <input type="text" id="log-name" maxlength="40" placeholder="예: 서서 하는 슬라이더"></label>
-      <button id="log-save">방금 한 운동 저장</button>
-      <button id="log-copy">기록 복사</button>
-      <span id="log-msg" class="note" role="status"></span>
-    </div>
-    <div id="logs"></div>
+    </details>
   </section>
 
   <section class="card guide">
@@ -256,12 +260,12 @@
     <ol>
       <li><strong>편한 자세에서 시작하기:</strong> 벽이나 의자를 잡고 서서, 다리가 몸보다 앞으로 넘어가지 않게 해요. 앞으로 넘어가면 좌골신경이 같이 당겨져요.</li>
       <li><strong>두 관절을 반대로 쓰기:</strong> <span id="guide-move"></span></li>
-      <li><strong>아주 작게, 천천히:</strong> 위에서 정한 "내 움직임 한도" 안에서만 움직여요.</li>
+      <li><strong>아주 작게, 천천히:</strong> "설정"의 "내 움직임 한도" 안에서만 움직여요.</li>
       <li><strong>저리기 전에 멈추기:</strong> 화끈거림, 저림, 근육 꿈틀거림이 시작되면 그 동작은 그만해요.</li>
       <li><strong>30분 뒤와 다음 날 확인하기:</strong> 더 심해졌다면 그 동작은 쉬고 물리치료사와 상의해요. 할 때 편했다고 맞는 동작이라는 뜻은 아니에요.</li>
     </ol>
     <p><strong>피할 동작:</strong> 엉덩이를 뒤로 젖힌 채 무릎만 움직이기. 풀어 주는 관절이 없어서 당기기만 해요.</p>
-    <p class="box lv1">복재신경이 무릎을 펼 때 당겨지는지 굽힐 때 당겨지는지는 자료마다 달라요. 그래서 2번은 정답이 아니라 "운동 분석"에서 고른 가정에 맞춘 설명이에요. 시작하기 전에 물리치료사에게 어느 쪽으로 할지, 몇 번 할지 확인받으세요.</p>
+    <p class="box lv1">복재신경이 무릎을 펼 때 당겨지는지 굽힐 때 당겨지는지는 자료마다 달라요. 그래서 2번은 정답이 아니라 "설정"에서 고른 가정에 맞춘 설명이에요. 시작하기 전에 물리치료사에게 어느 쪽으로 할지, 몇 번 할지 확인받으세요.</p>
     </details>
   </section>
 
@@ -369,7 +373,8 @@ window.Core = (() => {
     const zig = Object.fromEntries(joints.map(j => [j, { travel: 0, swings: 0, last: 0, kinds: [], dir: 0 }]));
     const byTime = new Map();
     let prev = null, badUntil = -Infinity, reps = 0;
-    let recent = [], maxRange = 0, maxLevel = 0, warnSeconds = 0;
+    let recent = [], lastType = null;
+    const calm = [];   // 최근 세 장면의 경고 단계. 셋 다 넘어야 경고해서, 한순간 튄 값에 놀라지 않게 한다
     const steps = (v, list) => list.filter(s => v >= s).length;
     const size = z => z.dir ? Math.abs(z.ext.v - z.start.v) : 0;
     const main = () => joints.reduce((a, b) => zig[b].travel + size(zig[b]) > zig[a].travel + size(zig[a]) ? b : a);
@@ -400,7 +405,7 @@ window.Core = (() => {
         if (prev && gap <= 1 && joints.some(j => angles[j] != null && prev[j] != null && Math.abs(angles[j] - prev[j]) / gap > cfg.maxSpeed)) badUntil = t + 1;
         prev = angles;
         const bad = t < badUntil;
-        if (gap > 1 || bad) { recent = []; for (const z of Object.values(zig)) { z.dir = 0; z.lo = z.hi = null; } }   // 잠깐 안 보였으면 이어 붙이지 않는다
+        if (gap > 1 || bad) { recent = []; calm.length = 0; for (const z of Object.values(zig)) { z.dir = 0; z.lo = z.hi = null; } }   // 잠깐 안 보였으면 이어 붙이지 않는다
         if (bad) { byTime.set(t, { level: 0, warnings: [], reps, kind: null, range: 0, unstable: true }); return; }
         const p = parts(focus, angles), w = watch ? score(watch, angles) : null;
         for (const j of joints) if (angles[j] != null) zigzag(zig[j], angles[j], p);
@@ -415,10 +420,12 @@ window.Core = (() => {
           { type: 'forward', level: focus.forward && !sitting ? steps(angles.hip, focus.forward) : 0, value: angles.hip },
           { type: 'rise', level: watch ? steps(rise, cfg.riseSteps) : 0, value: rise },
           { type: 'range', level: cfg.rangeSteps.filter(s => range > s * api.limit).length, value: range },
-        ].filter(x => x.level).sort((a, b) => b.level - a.level);
-        const level = warnings[0]?.level ?? 0;
-        maxRange = Math.max(maxRange, range); maxLevel = Math.max(maxLevel, level);
-        if (level && gap <= 1) warnSeconds += gap;
+        ].filter(x => x.level).sort((a, b) => b.level - a.level || (b.type === lastType) - (a.type === lastType));   // 같은 세기면 말하던 이유를 이어 간다
+        lastType = warnings[0]?.type ?? null;
+        calm.push(warnings[0]?.level ?? 0);
+        if (calm.length > 3) calm.shift();
+        const level = calm.length < 3 ? 0 : Math.min(...calm);
+        if (!level) warnings.length = 0;
 
         const z = zig[main()];
         // 돌아오는 중이라도 거의 다 왔으면 한 번으로 센다
@@ -427,13 +434,25 @@ window.Core = (() => {
         const count = k => seen.filter(x => x === k).length;
         const hiddenJoint = joints.find(j => angles[j] == null && focus.factors.some(f => f.angle === j && f.weight > 0.2));
         const kind = !z.dir ? null : hiddenJoint ? 'unseen' : !seen.length ? 'none' : ['slider', 'tensioner'].find(k => count(k) > seen.length / 2) ?? 'mixed';
-        byTime.set(t, { level, warnings, reps, kind, range });
+        byTime.set(t, { level, warnings, reps, kind, range, gap: gap <= 1 ? gap : 0 });
+      },
+      // 자리를 뜨거나 끝낼 때: 이미 걷기 시작한 마지막 순간을 결과에서 뺀다
+      leave(t, seconds) {
+        for (const k of [...byTime.keys()].reverse()) { if (k <= t - seconds) break; byTime.delete(k); }
+        prev = null; recent = []; calm.length = 0;
+        for (const z of Object.values(zig)) { z.dir = 0; z.lo = z.hi = null; }
       },
       summary() {
         const joint = main(), z = zig[joint];
         const kinds = { slider: 0, tensioner: 0, mixed: 0, none: 0 };
         for (const k of z.kinds) kinds[k]++;
-        return { reps, joint, kinds, maxRange, maxLevel, warnSeconds };
+        const seen = [...byTime.values()], warn = seen.filter(x => x.level);
+        const maxLevel = Math.max(0, ...warn.map(x => x.level)), worst = warn.filter(x => x.level === maxLevel).map(x => x.warnings[0].type);
+        const type = ['range', 'forward', 'rise'].map(k => [worst.filter(x => x === k).length, k]).sort((a, b) => b[0] - a[0])[0][1];
+        const kind = ['slider', 'tensioner'].find(k => kinds[k] > (kinds.slider + kinds.tensioner + kinds.mixed) / 2) ?? (kinds.mixed || kinds.slider || kinds.tensioner ? 'mixed' : 'none');
+        // maxRange는 한순간 튄 값을 빼려고 위에서 5%를 버린 값
+        return { reps: seen.at(-1)?.reps ?? 0, joint, kinds, kind, maxLevel, type: maxLevel ? type : null,
+          maxRange: seen.length ? seen.map(x => x.range).sort((a, b) => a - b)[Math.floor(seen.length * 0.95)] : 0, warnSeconds: warn.reduce((a, x) => a + (x.gap ?? 0), 0) };
       },
     };
     return api;
@@ -451,6 +470,17 @@ window.Core = (() => {
     }
     return { zero };
   }
+
+  // 화면에서 어깨가 엉덩이 바로 위에 있는지 (서 있을 때만 기준을 맞춘다)
+  const upright = p => p.shoulder.y < p.hip.y && Math.abs(p.shoulder.x - p.hip.x) < 0.45 * (p.hip.y - p.shoulder.y);
+
+  // 운동을 시작한 자리와 크기를 기억해 두고, 걸어가거나 앉거나 카메라로 다가오면 알아챈다
+  const thighLength = p => Math.hypot(p.knee.x - p.hip.x, p.knee.y - p.hip.y);
+  function place(list) {
+    const mean = f => list.reduce((a, p) => a + f(p), 0) / list.length;
+    return { x: mean(p => p.hip.x), y: mean(p => p.hip.y), size: mean(thighLength) };
+  }
+  const away = (p, at) => Math.hypot(p.hip.x - at.x, p.hip.y - at.y) > 0.45 * at.size || thighLength(p) > 1.5 * at.size || thighLength(p) < 0.6 * at.size;
 
   // 많이 당겨진 구간마다 가장 심한 순간을 하나 고른다. 'new' 또는 'better'를 돌려주면 그때 찍는다
   function createPeakFinder() {
@@ -480,7 +510,7 @@ window.Core = (() => {
       return { points: Math.round(p[f.angle]), why, fix };
     });
   }
-  return { MIN_VISIBILITY, baseline, createPeakFinder, reasons, usable, chiralityVote, computeAngles, score, smooth, assess, parts, classify, createTracker };
+  return { MIN_VISIBILITY, baseline, upright, place, away, createPeakFinder, reasons, usable, chiralityVote, computeAngles, score, smooth, assess, parts, classify, createTracker };
 })();
 </script>
 
@@ -534,6 +564,32 @@ window.Core = (() => {
     });
   }
 
+  // 눕거나 작게 찍힌 몸은 잘 못 찾을 때가 있어서, 안 보이면 화면을 돌리고 가운데를 확대해 가며 찾는다.
+  // 찾은 방법은 계속 쓴다. [돌리는 각도, 확대]
+  const TURNS = [[0, 1], [90, 1], [270, 1], [0, 2], [90, 2], [270, 2], [180, 1]], turned = document.createElement('canvas');
+  let turn = 0, missed = 0;
+  function look(landmarker) {
+    const w = video.videoWidth, h = video.videoHeight, [deg, zoom] = TURNS[turn];
+    clock += 1;
+    if (!turn) return landmarker.detectForVideo(video, clock).landmarks[0];
+    const side = deg === 90 || deg === 270, W = side ? h : w, H = side ? w : h, a = deg * Math.PI / 180, cos = Math.round(Math.cos(a)), sin = Math.round(Math.sin(a));
+    turned.width = W; turned.height = H;
+    const g = turned.getContext('2d');
+    g.translate(W / 2, H / 2); g.rotate(a); g.scale(zoom, zoom); g.drawImage(video, -w / 2, -h / 2);
+    return landmarker.detectForVideo(turned, clock).landmarks[0]?.map(p => {
+      const x = (p.x * W - W / 2) / zoom, y = (p.y * H - H / 2) / zoom;
+      return { x: (x * cos + y * sin) / w + 0.5, y: (y * cos - x * sin) / h + 0.5, visibility: p.visibility };
+    });
+  }
+  function detect(landmarker, all) {
+    for (let i = 0; i < (all ? TURNS.length : 1); i++) {
+      const lm = look(landmarker);
+      if (lm) { missed = 0; return lm; }
+      // 실시간은 느려지지 않게 한 장면에 한 방향씩, 0.3초쯤 못 찾으면 다음 방향으로
+      if (all || ++missed >= 4) { missed = 0; turn = (turn + 1) % TURNS.length; }
+    }
+  }
+
   function toSample(t, lm) {
     const pick = ids => {
       const p = {};
@@ -542,7 +598,7 @@ window.Core = (() => {
       }
       return p;
     };
-    return { t, L: lm ? pick(POINTS.L) : null, R: lm ? pick(POINTS.R) : null };
+    return { t, L: lm ? pick(POINTS.L) : null, R: lm ? pick(POINTS.R) : null, nose: lm ? { x: lm[0].x * video.videoWidth, y: lm[0].y * video.videoHeight } : null };
   }
 
   async function analyze() {
@@ -560,7 +616,7 @@ window.Core = (() => {
         await seek(t);
         if (mine !== job) return;
         clock += 1000 / FPS;   // MediaPipe는 시간이 늘 앞으로만 가야 한다
-        samples.push(toSample(t, landmarker.detectForVideo(video, clock).landmarks[0]));
+        samples.push(toSample(t, detect(landmarker, true)));
         $('progress').value = (i + 1) / n;
         status(`영상을 분석하는 중… ${Math.round((i + 1) / n * 100)}%`);
         if (i % 6 === 0) recompute();
@@ -584,8 +640,9 @@ window.Core = (() => {
     recompute();
     const found = frames.filter(f => f.angles).length;
     if (!found) status('사람의 다리를 찾지 못했어요. 어깨부터 발끝까지 옆모습이 다 나오는 영상인지 확인해 주세요.', true);
-    else status(`분석 끝. 장면 ${frames.length}개 중 ${found}개에서 다리를 찾았어요. 재생하거나 그래프를 눌러 보세요.`);
+    else status('분석 끝. 아래 결과를 보세요.');
     if (samples.length) video.currentTime = 0;
+    if (found) drawResult();
   }
 
   /* ---------- 많이 당겨진 순간 찍기 ---------- */
@@ -599,22 +656,31 @@ window.Core = (() => {
     return f.info.level || top >= R.highScore ? f.info.level * 100 + top : null;
   }
 
-  function takeShot(f) {
+  function picture(f) {
     const scale = Math.min(1, 480 / Math.max(video.videoWidth, video.videoHeight)), c = document.createElement('canvas');
     c.width = video.videoWidth * scale; c.height = video.videoHeight * scale;
     const g = c.getContext('2d');
     if ($('wrap').classList.contains('mirror')) { g.translate(c.width, 0); g.scale(-1, 1); }
     g.drawImage(video, 0, 0, c.width, c.height);
     g.drawImage(overlay, 0, 0, c.width, c.height);
+    if (f?.nose && f.points) {
+      const p = f.points, size = Math.hypot(p.shoulder.x - p.hip.x, p.shoulder.y - p.hip.y) * 0.32;
+      g.fillStyle = '#777'; g.beginPath(); g.arc(f.nose.x * scale, f.nose.y * scale, size * scale, 0, 7); g.fill();
+    }
+    return c.toDataURL('image/jpeg', 0.75);
+  }
+
+  function takeShot(f) {
     const focus = focusRule(), watch = watchRule();
     // 경고가 "같이 당겨짐"이거나 지켜보는 신경이 더 높으면 그 신경을 설명한다
     const rule = watch && (['rise', 'forward'].includes(f.info.warnings[0]?.type) || (f.nerves[watch.id] ?? 0) > (f.nerves[focus.id] ?? 0)) ? watch : focus;
     const why = Core.reasons(rule, f.angles);
     return {
-      img: c.toDataURL('image/jpeg', 0.75),
+      t: f.t, severity: severity(f), title: f.info.warnings.length ? warnText(f.info.warnings[0]) : `${rule.name}이 많이 당겨졌어요`,
+      img: picture(f),
+      angles: ['hip', 'knee', 'ankle'].map(j => `${JOINTS[j]} ${f.angles[j] == null ? '안 보임' : Math.round(f.angles[j]) + '°'}`).join(', '),
       when: mode === 'live' ? new Date().toLocaleTimeString('ko-KR') : `영상 ${f.t.toFixed(1)}초`,
-      name: rule.name, score: f.nerves[rule.id], level: f.info.level, knee: rule.id === 'saphenous',
-      warnings: f.info.warnings.map(warnText), reasons: why,
+      level: f.info.level, reasons: why,
       fixes: [...new Set([...f.info.warnings.map(w => ({ forward: '다리를 몸 앞으로 덜 보내기', range: '움직임을 더 작게 하기' })[w.type]), why[0]?.fix].filter(Boolean))],
     };
   }
@@ -622,10 +688,10 @@ window.Core = (() => {
   function watchShot(f) {
     const what = f && findPeak(f.t, severity(f));
     if (!what) return;
-    if (what === 'better') shots.shift();
-    shots.unshift(takeShot(f));
-    shots.length = Math.min(shots.length, MAX_SHOTS);
-    drawShots();
+    if (what === 'better') shots.pop();
+    shots.push(takeShot(f));
+    // 너무 많으면 가장 덜 심한 것부터 버린다 (방금 찍은 것은 남긴다)
+    if (shots.length > MAX_SHOTS) shots.splice(shots.reduce((a, x, i) => i < shots.length - 1 && x.severity < shots[a].severity ? i : a, 0), 1);
   }
 
   async function shotsFromFile(mine) {
@@ -642,82 +708,164 @@ window.Core = (() => {
       render();
       shots.push(takeShot(f));
     }
-    drawShots();
   }
 
   // 분석이 끝난 영상에서 설정을 바꾸면, 새 설정에 맞게 다시 찍는다
   async function reshoot() {
+    if (mode === 'live' && session?.phase === 'done') drawResult();
     if (mode !== 'file' || !samples.length || !$('progress').hidden) return;
     const mine = ++job, back = video.currentTime;
     video.pause();
     shots = [];
     try { await shotsFromFile(mine); } catch (e) { console.error(e); }
-    if (mine === job) video.currentTime = back;
+    if (mine === job) { video.currentTime = back; drawResult(); }
   }
 
-  function drawShots() {
-    $('shots-clear').hidden = !shots.length;
-    $('shots').innerHTML = shots.map(s => `<div class="shot"><img src="${s.img}" alt="${html(s.when)}의 자세"><div>
-      <h3>${html(s.name)} ${s.score ?? '–'}점 ${s.level ? `<span class="lv${s.level}" style="padding:1px 6px;border-radius:4px;font-size:13px">${['', '노랑', '주황', '빨강'][s.level]}</span>` : ''}</h3>
-      <p>${html(s.when)}</p>
-      ${s.warnings.length ? `<ul>${s.warnings.map(w => `<li>${html(w)}</li>`).join('')}</ul>` : ''}
-      ${s.reasons.length ? `<p><strong>왜 당겨졌나</strong></p><ul>${s.reasons.map(r => `<li>${html(r.why)} (${r.points}점)</li>`).join('')}</ul>` : ''}
-      ${s.fixes.length ? `<p><strong>줄이려면:</strong> ${html(s.fixes.join(', '))}</p>` : ''}
-      ${s.knee ? '<p class="note">복재신경의 무릎 점수는 고른 가정에 따른 값이에요.</p>' : ''}</div></div>`).join('')
-      || '<p class="note">아직 찍힌 장면이 없어요.</p>';
+  // 결과 한 장: 한 문장 판정, 운동 종류, 이유별로 가장 심한 사진 하나씩 (최대 3장)
+  function drawResult() {
+    const t = tracker?.summary();
+    $('result').hidden = !t;
+    if (!t) return;
+    const small = t.warnSeconds < 0.5, lv = small ? 0 : t.maxLevel, much = shots.some(s => !s.level);
+    const [title, body] = !t.reps ? ['움직임을 세지 못했어요', '어깨부터 발끝까지 옆모습이 다 보이게 하고 다시 해 보세요. 아주 작은 움직임(6° 미만)은 세지 못해요.']
+      : lv ? {
+        range: [`${['', '조금', '꽤', '너무'][lv]} 크게 움직였어요`, `가장 클 때 ${Math.round(t.maxRange)}° 움직였어요. 내 한도 ${$('limit').value}°까지로 줄여 보세요.`],
+        forward: ['다리가 몸 앞으로 넘어갔어요', '다리를 몸보다 뒤쪽에서만 움직여 보세요. 앞으로 가면 좌골신경이 당겨질 수 있어요.'],
+        rise: [`${watchRule()?.name}도 같이 당겨졌어요`, '다리를 앞으로 덜 보내고, 무릎을 끝까지 펴지 마세요.'],
+      }[t.type]
+      : ['한도 안에서 움직였어요', `가장 클 때 ${Math.round(t.maxRange)}° 움직였어요.${much ? ' 다만 신경이 많이 당겨진 자세가 있었어요.' : ''} 안전하다는 뜻은 아니니, 30분 뒤와 다음 날 느낌을 꼭 적어 두세요.`];
+    $('r-title').className = lv ? 'lv' + lv : '';
+    $('r-title').textContent = `${t.reps ? t.reps + '번 했어요. ' : ''}${title}`;
+    $('r-body').textContent = body;
+    const alt = altTracker?.summary().kind, unsure = alt && KINDS[alt] && KINDS[t.kind] && alt !== t.kind;
+    $('r-kind').innerHTML = !t.reps || !KINDS[t.kind] ? '' : unsure
+      ? '<strong>운동 종류: 아직 몰라요.</strong> 복재신경이 무릎을 펼 때 당겨지는지 굽힐 때 당겨지는지에 따라 답이 달라져요. 물리치료사에게 물어본 뒤 "설정"에서 골라 주세요.'
+      : `<strong>운동 종류: ${KINDS[t.kind][0]}</strong> ${KINDS[t.kind][1]}`;
+    const titles = new Set();
+    showShots([...shots].sort((a, b) => b.severity - a.severity).filter(s => !titles.has(s.title) && titles.add(s.title)).slice(0, 3));
   }
-  $('shots-clear').onclick = () => { shots = []; findPeak = Core.createPeakFinder(); drawShots(); render(); };
+
+  let shown = [];
+  function showShots(list) {
+    shown = list;
+    $('share').hidden = false;
+    $('shots').innerHTML = shown.map(s => `<div class="shot"><img src="${s.img}" alt="${html(s.title)}"><div>
+      <h3>${html(s.title)}</h3>
+      ${s.fixes.length ? `<p><strong>이렇게 해 보세요:</strong> ${html(s.fixes.join(', '))}</p>` : ''}
+      ${s.reasons.length ? `<details><summary>왜 그런가요?</summary><ul>${s.reasons.map(x => `<li>${html(x.why)}</li>`).join('')}</ul></details>` : ''}
+      <p class="note">${html(s.when)}</p></div></div>`).join('');
+  }
+
+  // 결과와 사진을 그림 한 장으로 만들어, 누를 때만 공유하거나 저장한다
+  $('share').onclick = async () => {
+    const W = 1000, PAD = 32, c = document.createElement('canvas'), g = c.getContext('2d');
+    const imgs = await Promise.all(shown.map(async s => { const i = new Image(); i.src = s.img; await i.decode(); return i; }));
+    const wrap = (text, x, y, width, size, bold) => {
+      g.font = `${bold ? 700 : 400} ${size}px sans-serif`;
+      let line = '';
+      for (const ch of text) { if (g.measureText(line + ch).width > width) { g.fillText(line, x, y); y += size * 1.45; line = ''; } line += ch; }
+      g.fillText(line, x, y);
+      return y + size * 1.45;
+    };
+    const about = `${chooseSide() === 'L' ? '왼쪽' : '오른쪽'} 다리, ${focusRule().name}, 한도 ${$('limit').value}°, 화면 ${video.videoWidth}x${video.videoHeight}, 돌림 ${TURNS[turn][0]}° 확대 ${TURNS[turn][1]}배`;
+    const draw = () => {
+      g.fillStyle = '#fff'; g.fillRect(0, 0, W, c.height); g.fillStyle = '#191919'; g.textBaseline = 'top';
+      let y = wrap($('r-title').textContent, PAD, PAD, W - PAD * 2, 38, true) + 8;
+      for (const id of ['r-body', 'r-kind']) if ($(id).textContent) y = wrap($(id).textContent, PAD, y, W - PAD * 2, 26);
+      y = wrap(about, PAD, y, W - PAD * 2, 22) + 16;
+      shown.forEach((s, i) => {
+        const h = 400 * imgs[i].height / imgs[i].width;
+        g.drawImage(imgs[i], PAD, y, 400, h);
+        let ty = wrap(s.title, 460, y, W - 460 - PAD, 30, true);
+        for (const line of [s.when, s.angles, ...s.reasons.map(x => '· ' + x.why)]) ty = wrap(line, 460, ty + 6, W - 460 - PAD, 24);
+        y = Math.max(y + h, ty) + PAD;
+      });
+      return y;
+    };
+    c.width = W; c.height = 10;
+    c.height = draw();   // 한 번 그려 높이를 안 다음 제대로 그린다
+    draw();
+    const blob = await new Promise(k => c.toBlob(k, 'image/jpeg', 0.88)), file = new File([blob], '운동결과.jpg', { type: 'image/jpeg' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  };
 
   $('cancel').onclick = () => { job++; finish(); };
 
-  /* ---------- 기준 맞추기 (카메라로 볼 때만, 다리마다 따로) ---------- */
-  let calib = null, zeros = {};
-  try { zeros = JSON.parse(localStorage.getItem('zeros')) ?? {}; } catch {}
-  const zeroOf = side => (mode === 'live' && zeros[side]) || { hip: 0, knee: 0, ankle: 0 };
-  const LEGS = { L: '왼쪽', R: '오른쪽' };
+  /* ---------- 운동 시작과 끝 (카메라로 볼 때) ---------- */
+  // null: 시작 전 / ready: 서서 준비 / go: 운동 중 / done: 끝
+  const LEAVE = 2.5;   // 자리를 뜰 때 되돌려 지울 시간(초)
+  let session = null, notice = null;
+  const inSession = f => mode !== 'live' || (session?.from != null && f.t >= session.from && f.t <= (session.end ?? Infinity));
+  const setGo = () => {
+    const on = session?.phase === 'ready' || session?.phase === 'go';
+    $('go').textContent = session?.phase === 'ready' ? '취소' : on ? '운동 끝' : session ? '다시 시작' : '운동 시작';
+    $('go').toggleAttribute('data-on', on);
+  };
 
-  function setZeros(next) {
-    zeros = next;
-    try { localStorage.setItem('zeros', JSON.stringify(zeros)); } catch {}
-    drawZero(); recompute();
-  }
-  function drawZero() {
-    const list = Object.keys(zeros).map(s => `${LEGS[s]} 다리(엉덩이 ${zeros[s].hip}°, 무릎 ${zeros[s].knee}°, 발목 ${zeros[s].ankle}°)`);
-    $('zero-info').textContent = list.length ? `기준 맞춤: ${list.join(', ')}만큼 빼고 계산해요.` : '카메라를 켜고 "기준 맞추기"를 누르면 똑바로 선 자세를 0°로 삼아요.';
-    $('zero-clear').hidden = !list.length;
-  }
-  $('zero-clear').onclick = () => setZeros({});
-  $('zero').onclick = () => { calib = calib && !calib.done ? null : { start: liveNow }; render(); };
+  $('go').onclick = () => {
+    if (session?.phase === 'go') return endSession();
+    session = session?.phase === 'ready' ? null : { phase: 'ready', start: liveNow };
+    tracker = altTracker = null; shots = []; notice = null;
+    $('result').hidden = true;
+    setSplit(false); setGo(); recompute();
+    if (innerHeight < 500) $('go').closest('.view').scrollIntoView(); else scrollTo(0, 0);
+  };
 
-  function stepBaseline() {
-    const { wait, hold } = R.baseline, passed = liveNow - calib.start;
-    if (calib.done) { if (liveNow > calib.done) calib = null; return; }
-    if (passed < wait) calib.text = `${Math.ceil(wait - passed)}초 뒤에 재요. 옆으로 똑바로 서 주세요`;
-    else if (passed < wait + hold) calib.text = '재는 중이에요. 그대로 서 계세요';
-    else {
-      const side = chooseSide(), old = zeroOf(side);
-      const list = frames.filter(f => f.t >= calib.start + wait).map(f => f.angles && Object.fromEntries(['hip', 'knee', 'ankle'].map(j => [j, f.angles[j] == null ? null : f.angles[j] + old[j]])));
-      const { zero, error } = Core.baseline(list, R.baseline);
-      calib.text = error ? '맞추지 못했어요. ' + {
-        unseen: '어깨부터 발목까지 보이게 하고 다시 눌러 주세요',
-        moving: '움직였어요. 가만히 서서 다시 눌러 주세요',
-        pose: '무릎을 펴고 똑바로 서서 다시 눌러 주세요',
-      }[error] : `맞췄어요. 지금 ${LEGS[side]} 다리 자세가 0°예요`;
-      calib.done = liveNow + 4;
-      if (zero) setZeros({ ...zeros, [side]: zero });
+  function endSession() {
+    session.phase = 'done'; session.end = liveNow;
+    // 끝을 누르러 걸어온 시간은 뺀다
+    tracker?.leave(liveNow, LEAVE); altTracker?.leave(liveNow, LEAVE);
+    shots = shots.filter(s => s.t <= liveNow - LEAVE);
+    setGo(); setSplit(true); recompute(); drawResult();
+    $('result').scrollIntoView({ block: 'start' });
+  }
+
+  function stepSession() {
+    const f = frames.at(-1);
+    if (session.phase === 'go') {
+      if (!f.away) return watchShot(f);
+      shots = shots.filter(s => s.t < f.t - LEAVE);   // 막 걸어 나가던 순간은 버린다
+      return;
     }
-    render();
+    const { wait, hold } = R.baseline;
+    if (session.phase !== 'ready' || liveNow - session.start < wait + hold) return;
+    // 준비 끝: 다리, 앞뒤 방향, 서 있는 자리를 정해 두고 운동이 끝날 때까지 바꾸지 않는다
+    const still = frames.filter(f => f.t >= session.start + wait), seen = still.filter(f => f.points);
+    if (seen.length < Math.max(3, still.length / 2)) {
+      // 누운 몸은 찾는 데 몇 초 더 걸릴 수 있어 조금 더 기다린다
+      session.first ??= session.start;
+      if (liveNow - session.first < R.baseline.giveUp) { session.start = liveNow - wait; return; }
+      session = null; setGo();
+      notice = { text: '다리가 안 보여서 시작하지 못했어요', until: liveNow + 6 };
+      $('result').hidden = false;
+      $('r-title').className = ''; $('r-title').textContent = '다리를 찾지 못했어요';
+      $('r-body').textContent = '어깨부터 발끝까지 가려지지 않게, 옆에서 찍어 주세요. 누워서 할 때는 휴대폰을 가로로 놓고, 이불이나 베개를 치우면 더 잘 찾아요.';
+      $('r-kind').textContent = '';
+      showShots([{ img: picture(f), title: '이 화면에서 찾지 못했어요', when: new Date().toLocaleTimeString('ko-KR'), angles: '각도 없음', reasons: [], fixes: [] }]);
+      return render();
+    }
+    const side = chooseSide();
+    const zero = seen.every(f => Core.upright(f.points)) ? Core.baseline(still.map(f => f.angles), R.baseline).zero : null;
+    session = { phase: 'go', from: liveNow, side, dir, zero, at: Core.place(seen.map(f => f.points)) };
+    shots = []; findPeak = Core.createPeakFinder();
+    setGo(); recompute();
   }
 
   /* ---------- 카메라 실시간 ---------- */
   function stopLive() {
     stream?.getTracks().forEach(t => t.stop());
-    stream = null; calib = null;
+    if (session?.phase === 'go') endSession(); else if (session?.phase === 'ready') { session = null; setGo(); }
+    stream = null;
     video.srcObject = null;
     document.body.classList.remove('live', 'running');
-    $('switch').hidden = $('zero').hidden = true; $('wrap').classList.remove('mirror');
+    $('switch').hidden = true; $('wrap').classList.remove('mirror');
     $('wrap').hidden = true; $('empty').hidden = false;
-    $('live').textContent = '카메라로 실시간 보기';
+    $('live').textContent = '카메라 켜기';
   }
 
   // 휴대폰은 앞/뒤(facing)로, 앞뒤 구분이 없는 PC 카메라는 연결된 순서(cameraId)로 바꾼다
@@ -744,13 +892,10 @@ window.Core = (() => {
   // 휴대폰에서 카메라를 크게 볼지, 작게 위에 두고 아래 항목을 같이 볼지
   function setSplit(on) {
     document.body.classList.toggle('split', on);
-    $('split').textContent = on ? '카메라 크게 보기' : '아래 항목 같이 보기';
-    try { localStorage.setItem('split', on ? 'on' : 'off'); } catch {}
+    $('split').textContent = on ? '크게 보기' : '아래 보기';
   }
   $('split').onclick = () => { setSplit(!document.body.classList.contains('split')); scrollTo(0, 0); };
-  let splitSaved = false;
-  try { splitSaved = localStorage.getItem('split') === 'on'; } catch {}
-  setSplit(splitSaved);
+  setSplit(false);
 
   let stoppedByUser = false;
   // auto: 버튼을 누르지 않고 저절로 시작한 경우. 실패해도 빨간 오류 대신 안내만 한다
@@ -759,10 +904,10 @@ window.Core = (() => {
     if (!auto) try { localStorage.setItem('cameraUsed', 'yes'); } catch {}
     const mine = ++job;
     video.pause(); video.removeAttribute('src'); video.load();
-    mode = 'live'; tracker = null; findPeak = Core.createPeakFinder(); samples = []; duration = 0; liveNow = 0;
+    mode = 'live'; tracker = altTracker = session = notice = null; shots = []; $('result').hidden = true; setGo(); samples = []; duration = 0; liveNow = 0;
     $('cancel').hidden = $('progress').hidden = true;
     recompute();
-    $('live').textContent = '실시간 멈추기';
+    $('live').textContent = '카메라 끄기';
     try {
       if (!navigator.mediaDevices) throw Object.assign(new Error(), { name: 'Insecure' });
       status('카메라를 켜는 중… 브라우저가 물어보면 허용해 주세요.');
@@ -783,7 +928,6 @@ window.Core = (() => {
       if (mine !== job) return;
       status('실시간으로 보는 중. 어깨부터 발끝까지 옆모습이 보이게 서 주세요. 영상은 저장되지 않아요.');
       document.body.classList.add('running');
-      $('zero').hidden = false;
       const start = performance.now(), base = clock;
       let last = -1;
       const tick = () => {
@@ -794,7 +938,7 @@ window.Core = (() => {
           clock = Math.max(clock + 1, base + ms);
           if (overlay.width !== video.videoWidth || overlay.height !== video.videoHeight) { overlay.width = video.videoWidth; overlay.height = video.videoHeight; }
           try {
-            samples.push(toSample(ms / 1000, landmarker.detectForVideo(video, clock).landmarks[0]));
+            samples.push(toSample(ms / 1000, detect(landmarker)));
           } catch (e) {
             console.error(e); job++; stopLive();
             return status(`실시간 분석이 멈췄어요: ${e.message || e}`, true);
@@ -802,7 +946,7 @@ window.Core = (() => {
           while (samples[0].t < ms / 1000 - LIVE_SECONDS) samples.shift();
           liveNow = ms / 1000;
           recompute();
-          if (calib) stepBaseline(); else watchShot(frames.at(-1));
+          if (session) stepSession();
         }
         requestAnimationFrame(tick);
       };
@@ -821,10 +965,10 @@ window.Core = (() => {
   }
 
   $('live').onclick = () => {
-    if ($('live').textContent !== '실시간 멈추기') return startLive();
+    if ($('live').textContent !== '카메라 끄기') return startLive();
     stoppedByUser = true;
     job++; stopLive(); render();
-    status('실시간을 멈췄어요. 그래프를 누르면 마지막 1분의 자세를 다시 볼 수 있어요.');
+    status('카메라를 껐어요.');
   };
 
   $('file').onchange = e => {
@@ -833,7 +977,7 @@ window.Core = (() => {
     if (!file) return;
     job++;
     stopLive();
-    mode = 'file'; samples = []; duration = 0; shots = []; drawShots();
+    mode = 'file'; samples = []; duration = 0; shots = []; session = notice = null; $('result').hidden = true;
     $('cancel').hidden = $('progress').hidden = true;
     recompute();
     if (url) URL.revokeObjectURL(url);
@@ -853,13 +997,18 @@ window.Core = (() => {
   video.onerror = () => mode === 'file' && status('이 브라우저가 열 수 없는 영상이에요. 아이폰이라면 설정 → 카메라 → 포맷에서 "높은 호환성"으로 바꿔 찍거나 mp4(H.264)로 바꿔 주세요.', true);
 
   /* ---------- 각도와 점수 계산 ---------- */
-  let autoSide = 'L', tracker = null, altTracker = null, trackerKey = '';
-  const KINDS = { slider: '슬라이더', tensioner: '텐셔너', mixed: '섞임', none: '거의 안 당겨짐', unseen: '구분 못 함' };
+  let dir = 1, autoSide = 'L', tracker = null, altTracker = null, trackerKey = '';
+  const KINDS = {
+    slider: ['슬라이더', '한쪽을 당기는 동안 다른 쪽을 풀어 줬어요.'],
+    tensioner: ['텐셔너', '신경을 당기기만 하고 풀어 주는 관절이 없었어요.'],
+    mixed: ['섞임', '풀어 주다가 당기기만 하다가 했어요.'],
+  };
   const JOINTS = { hip: '엉덩이', knee: '무릎', ankle: '발목' };
   const focusRule = () => R.nerves.find(n => n.id === $('focus').value) ?? R.nerves[0];
   const watchRule = () => R.nerves.find(n => n.id === focusRule().watch);
 
   function chooseSide() {
+    if (mode === 'live' && session?.side) return session.side;
     const v = $('leg-side').value;
     if (v !== 'auto') return v;
     // 잴 수 있는 관절이 많고 또렷한 쪽. 실시간에서는 최근 2초만 봐서, 돌아서면 보이는 다리로 바로 바꾼다
@@ -876,19 +1025,19 @@ window.Core = (() => {
     const side = chooseSide();
     const pts = samples.map(s => s[side] && Object.values(Core.usable(s[side])).some(Boolean) ? s[side] : null);
     const vote = samples.flatMap(s => [s.L, s.R]).reduce((a, p) => a + (p ? Core.chiralityVote(p) : 0), 0);
-    const dir = (vote >= 0 ? 1 : -1) * ($('flip').checked ? -1 : 1);
+    dir = mode === 'live' && session?.dir ? session.dir : (vote >= 0 ? 1 : -1) * ($('flip').checked ? -1 : 1);
     const raw = pts.map(p => p && Core.computeAngles(p, dir, R.ankleOffset));
     const line = {};
     for (const k of ['hip', 'knee', 'ankle']) line[k] = Core.smooth(raw.map(a => a && a[k]), 2);
-    const zero = zeroOf(side), less = (v, j) => v == null ? null : v - zero[j];
+    const zero = (mode === 'live' && session?.zero) || { hip: 0, knee: 0, ankle: 0 }, less = (v, j) => v == null ? null : v - zero[j];
     const manual = { inversion: +$('inversion').value, abduction: +$('abduction').value };
     frames = samples.map((s, i) => {
       if (!pts[i]) return { t: s.t, points: null, angles: null };
       const angles = { hip: less(line.hip[i], 'hip'), knee: less(line.knee[i], 'knee'), ankle: less(line.ankle[i], 'ankle'), ...manual };
       const all = rules => Object.fromEntries(rules.map(r => [r.id, Core.score(r, angles)]));
-      return { t: s.t, points: pts[i], angles, nerves: all(R.nerves), muscles: all(R.muscles) };
+      return { t: s.t, points: pts[i], nose: s.nose, angles, away: mode === 'live' && !!session?.at && Core.away(pts[i], session.at), nerves: all(R.nerves), muscles: all(R.muscles) };
     });
-    const key = [side, dir, $('focus').value, $('knee-rule').value, zero.hip, zero.knee, zero.ankle].join();
+    const key = [side, dir, $('focus').value, $('knee-rule').value, session?.from].join();
     if (!tracker || key !== trackerKey || mode === 'file') {
       tracker = Core.createTracker(focusRule(), watchRule(), R.exercise, +$('limit').value);
       trackerKey = key;
@@ -897,16 +1046,23 @@ window.Core = (() => {
       altTracker = f.alt ? Core.createTracker({ ...f, factors: f.alt }, watchRule(), R.exercise, 999) : null;
     }
     for (const f of frames) {
-      if (f.t > tracker.lastT) { tracker.push(f.t, f.angles); altTracker?.push(f.t, f.angles); }
+      if (!inSession(f)) continue;
+      if (f.t > tracker.lastT) {
+        for (const tr of [tracker, altTracker]) {
+          if (!tr) continue;
+          if (f.away && !tr.gone) tr.leave(f.t, LEAVE);
+          tr.gone = f.away;
+          tr.push(f.t, f.away ? null : f.angles);
+        }
+      }
       f.info = tracker.byTime.get(f.t);
-      f.altKind = altTracker?.byTime.get(f.t)?.kind;
     }
     drawChart();
     render();
   }
 
   $('leg-side').onchange = () => { recompute(); reshoot(); };
-  $('flip').onchange = () => { setZeros({}); reshoot(); };   // 앞뒤가 바뀌면 전에 맞춘 기준은 맞지 않는다
+  $('flip').onchange = () => { recompute(); reshoot(); };
   for (const id of ['inversion', 'abduction']) $(id).oninput = () => { $('o-' + id).textContent = $(id).value + '°'; recompute(); };
 
   /* ---------- 지금 장면 그리기 ---------- */
@@ -952,56 +1108,38 @@ window.Core = (() => {
   const checkedFlags = () => new Set([...$('flags').querySelectorAll('[data-flag]:checked')].map(e => e.dataset.flag));
   const level = () => Core.assess(R.redFlags, checkedFlags(), $('flag-none').checked);
 
-  const warnText = w => {
-    const v = Math.round(w.value);
-    return {
-      forward: `다리가 몸 앞으로 ${v}° 넘어갔어요`,
-      rise: `${watchRule()?.name}이 ${v}점 같이 올라갔어요`,
-      range: `움직임이 커요 (${v}°, 내 한도 ${$('limit').value}°)`,
-    }[w.type];
-  };
+  const warnText = w => ({
+    forward: '다리가 몸 앞으로 넘어갔어요',
+    rise: `${watchRule()?.name}이 같이 당겨져요`,
+    range: '너무 크게 움직였어요',
+  })[w.type];
 
   function drawNow(f) {
-    const el = $('now');
+    const el = $('now'), phase = mode === 'live' ? session?.phase : 'file', info = f?.info, lv = level();
+    if (notice && liveNow > notice.until) notice = null;
+    let tone = '', text;
+    if (lv === 'emergency' || lv === 'doctor') { tone = 'stop'; text = '멈추세요. 위험 신호를 체크했어요'; }
+    else if (notice) text = notice.text;
+    else if (phase === 'ready') {
+      const left = R.baseline.wait - (liveNow - session.start);
+      text = session.first != null ? '다리를 찾는 중이에요. 그대로 계세요' : left > 0 ? `${Math.ceil(left)}초 뒤 시작해요. 옆모습이 보이게 자리를 잡으세요` : '그대로 가만히 계세요';
+    }
+    else if (phase === 'done') text = '끝났어요. 아래 결과를 보세요';
+    else if (!f?.angles) text = '다리가 안 보여요. 어깨부터 발끝까지 보이게 해 주세요';
+    else if (phase === 'go' && f.away) text = '쉬는 중. 제자리로 돌아오면 이어서 세요';
+    else if (info?.unstable) text = '다리를 찾는 중이에요';
+    else if (info?.level) {
+      tone = 'w' + info.level;
+      text = ['', '조심하세요', '더 작게 하세요', '멈추세요'][info.level] + '. ' + warnText(info.warnings[0]);
+    }
+    else if (phase === 'go') text = '작게, 천천히 움직이세요';
+    else text = phase === 'file' ? '이 장면에는 경고가 없어요' : '아래 "운동 시작"을 누르세요';
     el.hidden = !frames.length;
-    const lv = level();
-    let tone = '', text = '지금: 다리가 잘 안 보여요';
-    if (calib?.text) text = calib.text;
-    else if (lv === 'emergency' || lv === 'doctor') { tone = 'stop'; text = '멈추세요: 위험 신호를 체크했어요'; }
-    else if (f?.info?.unstable) text = '자세를 잘못 잡고 있어요. 머리부터 발끝까지 보이게 해 주세요';
-    else if (f?.info?.level) {
-      const n = f.info.level;
-      tone = 'w' + n;
-      text = ['', '주의', '범위를 줄이세요', '멈추고 쉬세요'][n] + ': ' + warnText(f.info.warnings[0]);
-    }
-    else if (f?.nerves && R.nerves.every(n => f.nerves[n.id] == null)) text = '지금: 보이는 관절만으로는 점수를 낼 수 없어요';
-    else if (f?.nerves) {
-      const top = Math.max(...R.nerves.map(n => f.nerves[n.id]));
-      const names = R.nerves.filter(n => f.nerves[n.id] === top && top != null).map(n => n.name).join('·');
-      const high = top >= R.highScore;
-      tone = high ? 'high' : '';
-      text = `지금: ${names} ${top}점, ${!high ? '많이 당겨지지 않음' : lv === 'caution' ? '많이 당겨짐. 범위를 줄이세요' : '많이 당겨짐. 저리면 멈추세요'}`;
-    }
     el.dataset.tone = tone;
     if (el.textContent !== text) el.textContent = text;
-
-    const info = f?.info;
-    $('set').hidden = !info;
-    if (!info) return;
-    const real = k => ['slider', 'tensioner', 'mixed'].includes(k);
-    const unsure = real(info.kind) && real(f.altKind) && info.kind !== f.altKind;
-    $('disagree').hidden = !unsure;
-    if (unsure) $('disagree').textContent = `판정이 확실하지 않아요. 무릎 방향을 반대로 보면 "${KINDS[f.altKind]}"예요. 복재신경은 자료마다 무릎 방향이 달라서, 어느 쪽인지 물리치료사에게 확인해 주세요.`;
-    $('set').innerHTML = `<span>${info.reps}회</span><span>${info.kind ? KINDS[info.kind] + (unsure ? '? (확실하지 않음)' : '') : '움직임 기다리는 중'}</span><span>범위 ${Math.round(info.range)}°</span>${shots.length ? `<span>캡처 ${shots.length}장</span>` : ''}`;
-    $('explain').textContent = {
-      slider: '슬라이더: 한 관절이 신경을 당기는 동안 다른 관절이 풀어 주고 있어요.',
-      tensioner: '텐셔너: 신경을 당기기만 하고 풀어 주는 관절이 없어요. 두 관절이 함께 당기거나, 한 관절만 움직일 때 이렇게 나와요.',
-      mixed: '섞임: 풀어 주기는 하지만 충분하지 않거나, 슬라이더와 텐셔너가 번갈아 나와요.',
-      unseen: '구분 못 함: 이 신경에 필요한 관절이 화면에 다 보이지 않아요. 횟수와 범위는 계속 재요.',
-      none: '이 신경은 거의 당겨지지 않는 움직임이에요.',
-    }[info.kind] ?? DEFAULT_EXPLAIN;
+    $('set').hidden = !info || phase === 'done';
+    $('set').textContent = info ? `${info.reps}번` : '';
   }
-  const DEFAULT_EXPLAIN = '움직이기 시작하면 슬라이더(한쪽을 당기면 다른 쪽을 풂)인지 텐셔너(당기기만 함)인지 알려 줘요.';
 
   function drawVerdict() {
     const lv = level();
@@ -1179,7 +1317,6 @@ window.Core = (() => {
   $('focus').value = R.nerves.some(n => n.id === wanted) ? wanted : R.exercise.focus;
   $('limit').value = load('rangeLimit', R.exercise.rangeLimit);
   $('o-limit').textContent = $('limit').value + '°';
-  $('explain').textContent = DEFAULT_EXPLAIN;
   // 고른 무릎 규칙을 앞(factors)에, 나머지를 비교용(alt)에 둔다
   const kneeNerve = R.nerves.find(n => n.id === 'saphenous' && n.alt), kneeRules = kneeNerve && { extend: kneeNerve.factors, flex: kneeNerve.alt };
   const applyKnee = () => {
@@ -1194,22 +1331,14 @@ window.Core = (() => {
   const showKnee = () => { $('knee-row').hidden = !kneeNerve || $('focus').value !== 'saphenous'; };
   applyKnee(); showKnee();
   $('knee-rule').onchange = () => { save('kneeRule', $('knee-rule').value); applyKnee(); recompute(); reshoot(); };
-  $('focus').onchange = () => { save('focusNerve', $('focus').value); showKnee(); $('disagree').hidden = true; recompute(); reshoot(); };
+  $('focus').onchange = () => { save('focusNerve', $('focus').value); showKnee(); recompute(); reshoot(); };
   $('limit').oninput = () => {
     $('o-limit').textContent = $('limit').value + '°';
     save('rangeLimit', +$('limit').value);
     if (tracker) tracker.limit = +$('limit').value;
-    recompute();
+    recompute(); if (session?.phase === 'done') drawResult();
   };
   $('limit').onchange = reshoot;
-  $('recount').onclick = () => {
-    if (mode === 'live' && frames.length) {
-      tracker = Core.createTracker(focusRule(), watchRule(), R.exercise, +$('limit').value);
-      tracker.lastT = frames.at(-1).t;
-      if (altTracker) { altTracker = Core.createTracker({ ...focusRule(), factors: focusRule().alt }, watchRule(), R.exercise, 999); altTracker.lastT = tracker.lastT; }
-    }
-    recompute();
-  };
 
   /* ---------- 운동 기록 (이 브라우저에만 저장) ---------- */
   let logs = load('exerciseLog', []);
@@ -1245,7 +1374,7 @@ window.Core = (() => {
       id: Date.now(), name: $('log-name').value.trim() || focusRule().name + ' 운동',
       leg: t ? (chooseSide() === 'L' ? '왼쪽 다리' : '오른쪽 다리') : '카메라 분석 없음', nerve: focusRule().name,
       reps: t?.reps ?? 0, range: Math.round(t?.maxRange ?? 0), warn: Math.round(t?.warnSeconds ?? 0),
-      kinds: moves ? `오간 움직임 ${moves}번 중 ` + Object.entries(t.kinds).filter(([, n]) => n).map(([k, n]) => `${KINDS[k]} ${n}`).join(', ') : '',
+      kinds: moves ? `오간 움직임 ${moves}번 중 ` + Object.entries(t.kinds).filter(([, n]) => n).map(([k, n]) => `${KINDS[k]?.[0] ?? '거의 안 당김'} ${n}`).join(', ') : '',
       after: { pain: '', memo: '' }, next: { pain: '', memo: '' },
     });
     keep('저장했어요. 30분 뒤와 다음 날에 반응을 적어 주세요.');
@@ -1270,14 +1399,14 @@ window.Core = (() => {
     if (!text) return say2('복사할 기록이 없어요.');
     try { await navigator.clipboard.writeText(text); say2('복사했어요. 메모 앱에 붙여 넣으세요.'); } catch { say2('이 브라우저에서는 복사할 수 없어요.'); }
   };
-  drawLogs(); drawShots(); drawZero();
+  drawLogs(); setGo();
   setInterval(showDue, 60000);
 
   video.onseeked = video.ontimeupdate = render;
   video.onplay = () => { const loop = () => { render(); if (!video.paused && !video.ended) requestAnimationFrame(loop); }; loop(); };
   // 자동 시작: 페이지를 열 때, 체크할 때, 카메라를 새로 연결할 때
   const autoStart = () => {
-    const idle = $('wrap').hidden && $('live').textContent !== '실시간 멈추기';
+    const idle = $('wrap').hidden && $('live').textContent !== '카메라 끄기';
     // 다른 사이트 안에 들어 있을 때는 버튼을 한 번 누른 뒤부터 자동으로 켠다
     let used = false;
     try { used = !!localStorage.getItem('cameraUsed'); } catch {}
@@ -1291,6 +1420,7 @@ window.Core = (() => {
   };
   navigator.mediaDevices?.addEventListener('devicechange', autoStart);
 
+  $('more').ontoggle = () => { drawChart(); render(); };   // 접혀 있을 때는 너비를 알 수 없다
   addEventListener('resize', () => { drawChart(); render(); });
   recompute();
   autoStart();
