@@ -86,7 +86,8 @@
   .live .angles b { font-size:clamp(14px,4vw,18px); white-space:nowrap; }
   .live header { position:sticky; top:0; z-index:2; background:var(--bg); padding:8px 0; margin:-8px 0; }
   .live h1, .live .auto, .live .pick, .live.running #info { display:none; }
-  .live header button { flex:1; padding:10px; font-weight:600; }
+  .live header { flex-wrap:nowrap; }
+  .live header button { flex:1; padding:10px 4px; font-weight:600; font-size:14px; white-space:nowrap; }
   @media (max-width:900px) { .live .top { grid-template-columns:minmax(0,1fr); } .live .view { margin:0 -16px; border:0; border-radius:0; } }
   @media (max-width:900px) { .top { grid-template-columns:minmax(0,1fr); } }
   @media (max-width:480px) { .body { grid-template-columns:minmax(0,1fr); } }
