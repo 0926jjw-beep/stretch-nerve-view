@@ -37,6 +37,7 @@
   #go { flex:2; font-size:18px; background:var(--accent); color:#fff; border-color:var(--accent); }
   #go[data-on] { background:#191919; border-color:#191919; }
   #split { flex:1; display:none; }
+  .front .side-only { display:none; }
   .steps { margin:0; padding-left:22px; text-align:left; display:inline-block; }
   #result h2 { font-size:15px; color:var(--sub); }
   #r-title { margin:6px 0; padding:12px; border-radius:6px; font-size:20px; font-weight:700; line-height:1.35; }
@@ -112,7 +113,7 @@
   .live header { position:sticky; top:0; z-index:2; background:var(--bg); padding:8px 0; margin:-8px 0; }
   .live h1, .live #due, .live .auto, .live .pick, .live.running #info { display:none; }
   .live header { flex-wrap:nowrap; }
-  .live header button { flex:1; padding:10px 4px; font-weight:600; font-size:14px; white-space:nowrap; }
+  .live header button, .live header select { flex:1; min-width:0; padding:10px 4px; font-weight:600; font-size:14px; white-space:nowrap; }
   @media (max-width:900px) {
     .top, .live .top { grid-template-columns:minmax(0,1fr); }
     .live .view { margin:0 -16px; border:0; border-radius:0; }
@@ -155,6 +156,7 @@
     <h1>스트레칭 신경 보기</h1>
     <label class="auto"><input type="checkbox" id="auto" checked>카메라 자동 시작</label>
     <button id="live">카메라 켜기</button>
+    <select id="view" aria-label="운동 고르기"><option value="side">옆모습 운동</option><option value="front">정면 폼롤러</option></select>
     <button id="switch" hidden>카메라 전환</button>
     <button id="cancel" hidden>분석 멈추기</button>
     <label class="pick">영상 고르기<input id="file" type="file" accept="video/*"></label>
@@ -168,7 +170,7 @@
   <div class="top">
     <section class="card view">
       <div class="stage">
-        <div class="empty" id="empty"><ol class="steps"><li>휴대폰을 옆에 세우고 카메라를 켜요.</li><li>"운동 시작"을 누르고 옆모습이 보이게 서요. 누워서 할 때는 휴대폰을 가로로 놓아요.</li><li>운동한 뒤 "운동 끝"을 누르면 결과가 나와요.</li></ol></div>
+        <div class="empty" id="empty"><ol class="steps"><li>휴대폰을 옆에 세우고 카메라를 켜요.</li><li>"운동 시작"을 누르고 옆모습이 보이게 서요. 누워서 할 때는 휴대폰을 가로로 놓아요. 폼롤러는 "정면 폼롤러"로 바꾸고 앞에서 찍어요.</li><li>운동한 뒤 "운동 끝"을 누르면 결과가 나와요.</li></ol></div>
         <div class="wrap" id="wrap" hidden><video id="video" controls playsinline muted preload="auto"></video><canvas id="overlay"></canvas></div>
       </div>
       <div class="readout">
@@ -178,7 +180,7 @@
       <div id="bar"><button id="go">운동 시작</button><button id="split"></button></div>
     </section>
 
-    <section class="card">
+    <section class="card side-only">
       <h2>지금 다리 모습</h2>
       <svg id="leg" viewBox="-60 0 600 440" role="img" aria-label="현재 자세의 다리 그림. 신경과 근육이 당겨지면 빨강, 풀리면 파랑"></svg>
       <div class="scale">풀림 <i></i> 당겨짐</div>
@@ -239,7 +241,7 @@
     </details>
   </section>
 
-  <section class="card">
+  <section class="card side-only">
     <details id="more">
     <summary>자세한 점수와 그래프</summary>
       <div class="meters two">
@@ -369,8 +371,8 @@ window.Core = (() => {
 
   // 장면을 시간 순서대로 받아 횟수·종류·범위·경고를 계산한다
   function createTracker(focus, watch, cfg, limit) {
-    const joints = [...new Set(focus.factors.map(f => f.angle))].filter(a => ['hip', 'knee', 'ankle'].includes(a));
-    const zig = Object.fromEntries(joints.map(j => [j, { travel: 0, swings: 0, last: 0, kinds: [], dir: 0 }]));
+    const joints = focus.joints ?? [...new Set(focus.factors.map(f => f.angle))].filter(a => ['hip', 'knee', 'ankle'].includes(a));
+    const zig = Object.fromEntries(joints.map(j => [j, { travel: 0, swings: 0, last: 0, kinds: [], secs: [], dir: 0 }]));
     const byTime = new Map();
     let prev = null, badUntil = -Infinity, reps = 0;
     let recent = [], lastType = null;
@@ -379,8 +381,8 @@ window.Core = (() => {
     const size = z => z.dir ? Math.abs(z.ext.v - z.start.v) : 0;
     const main = () => joints.reduce((a, b) => zig[b].travel + size(zig[b]) > zig[a].travel + size(zig[a]) ? b : a);
 
-    function zigzag(z, v, p) {
-      const cur = { v, p };
+    function zigzag(z, v, p, t) {
+      const cur = { v, p, t };
       if (!z.dir) {
         if (!z.lo) z.lo = z.hi = cur;
         if (v < z.lo.v) z.lo = cur;
@@ -390,6 +392,7 @@ window.Core = (() => {
       } else if ((v - z.ext.v) * z.dir > 0) z.ext = cur;
       else if ((z.ext.v - v) * z.dir >= cfg.minMove) {
         z.last = size(z); z.travel += z.last; z.swings++;
+        z.secs.push(z.ext.t - z.start.t);
         z.kinds.push(classify(z.start.p, z.ext.p, cfg));
         z.start = z.ext; z.ext = cur; z.dir = -z.dir;
       }
@@ -408,7 +411,7 @@ window.Core = (() => {
         if (gap > 1 || bad) { recent = []; calm.length = 0; for (const z of Object.values(zig)) { z.dir = 0; z.lo = z.hi = null; } }   // 잠깐 안 보였으면 이어 붙이지 않는다
         if (bad) { byTime.set(t, { level: 0, warnings: [], reps, kind: null, range: 0, unstable: true }); return; }
         const p = parts(focus, angles), w = watch ? score(watch, angles) : null;
-        for (const j of joints) if (angles[j] != null) zigzag(zig[j], angles[j], p);
+        for (const j of joints) if (angles[j] != null) zigzag(zig[j], angles[j], p, t);
         recent = recent.filter(r => r.t >= t - cfg.window);
         recent.push({ t, w, ...angles });
 
@@ -419,6 +422,7 @@ window.Core = (() => {
         const warnings = [
           { type: 'forward', level: focus.forward && !sitting ? steps(angles.hip, focus.forward) : 0, value: angles.hip },
           { type: 'rise', level: watch ? steps(rise, cfg.riseSteps) : 0, value: rise },
+          { type: 'bend', level: focus.bend ? steps(angles.bend, focus.bend) : 0, value: angles.bend },
           { type: 'range', level: cfg.rangeSteps.filter(s => range > s * api.limit).length, value: range },
         ].filter(x => x.level).sort((a, b) => b.level - a.level || (b.type === lastType) - (a.type === lastType));   // 같은 세기면 말하던 이유를 이어 간다
         lastType = warnings[0]?.type ?? null;
@@ -434,7 +438,7 @@ window.Core = (() => {
         const count = k => seen.filter(x => x === k).length;
         const hiddenJoint = joints.find(j => angles[j] == null && focus.factors.some(f => f.angle === j && f.weight > 0.2));
         const kind = !z.dir ? null : hiddenJoint ? 'unseen' : !seen.length ? 'none' : ['slider', 'tensioner'].find(k => count(k) > seen.length / 2) ?? 'mixed';
-        byTime.set(t, { level, warnings, reps, kind, range, gap: gap <= 1 ? gap : 0 });
+        byTime.set(t, { level, warnings, reps, kind, range, bend: angles.bend ?? 0, gap: gap <= 1 ? gap : 0 });
       },
       // 자리를 뜨거나 끝낼 때: 이미 걷기 시작한 마지막 순간을 결과에서 뺀다
       leave(t, seconds) {
@@ -448,11 +452,13 @@ window.Core = (() => {
         for (const k of z.kinds) kinds[k]++;
         const seen = [...byTime.values()], warn = seen.filter(x => x.level);
         const maxLevel = Math.max(0, ...warn.map(x => x.level)), worst = warn.filter(x => x.level === maxLevel).map(x => x.warnings[0].type);
-        const type = ['range', 'forward', 'rise'].map(k => [worst.filter(x => x === k).length, k]).sort((a, b) => b[0] - a[0])[0][1];
+        const type = ['range', 'forward', 'rise', 'bend'].map(k => [worst.filter(x => x === k).length, k]).sort((a, b) => b[0] - a[0])[0][1];
         const kind = ['slider', 'tensioner'].find(k => kinds[k] > (kinds.slider + kinds.tensioner + kinds.mixed) / 2) ?? (kinds.mixed || kinds.slider || kinds.tensioner ? 'mixed' : 'none');
+        const top = f => seen.length ? seen.map(f).sort((a, b) => a - b)[Math.floor(seen.length * 0.95)] : 0;
+        const secs = [...z.secs].sort((a, b) => a - b);
         // maxRange는 한순간 튄 값을 빼려고 위에서 5%를 버린 값
         return { reps: seen.at(-1)?.reps ?? 0, joint, kinds, kind, maxLevel, type: maxLevel ? type : null,
-          maxRange: seen.length ? seen.map(x => x.range).sort((a, b) => a - b)[Math.floor(seen.length * 0.95)] : 0, warnSeconds: warn.reduce((a, x) => a + (x.gap ?? 0), 0) };
+          maxRange: top(x => x.range), maxBend: top(x => x.bend), pace: secs.length ? 2 * secs[secs.length >> 1] : 0, warnSeconds: warn.reduce((a, x) => a + (x.gap ?? 0), 0) };
       },
     };
     return api;
@@ -482,6 +488,25 @@ window.Core = (() => {
   }
   const away = (p, at) => Math.hypot(p.hip.x - at.x, p.hip.y - at.y) > 0.45 * at.size || thighLength(p) > 1.5 * at.size || thighLength(p) < 0.6 * at.size;
 
+  // 정면에서 볼 때: 골반이 움직인 거리(몸 크기의 %)와, 어깨선과 골반선이 서로 꺾인 각도
+  const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  const gapOf = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const frontSeen = (L, R) => [L, R].every(p => (p.shoulder.v ?? 1) >= MIN_VISIBILITY && (p.hip.v ?? 1) >= MIN_VISIBILITY);
+  // 누우면 어느 한 길이는 짧아 보이므로, 가장 길게 보이는 것을 몸 크기로 쓴다
+  const frontSize = (L, R) => Math.max(gapOf(L.shoulder, R.shoulder), gapOf(mid(L.shoulder, R.shoulder), mid(L.hip, R.hip)), thighLength(L), thighLength(R));
+  function frontPlace(list) {
+    const mean = f => list.reduce((a, s) => a + f(s), 0) / list.length;
+    return { x: mean(s => mid(s.L.hip, s.R.hip).x), y: mean(s => mid(s.L.hip, s.R.hip).y), size: mean(s => frontSize(s.L, s.R)) };
+  }
+  function frontView(L, R, at) {
+    const c = mid(L.hip, R.hip), size = frontSize(L, R), wide = Math.min(gapOf(L.hip, R.hip), gapOf(L.shoulder, R.shoulder));
+    return {
+      slideX: 100 * (c.x - at.x) / at.size, slideY: 100 * (c.y - at.y) / at.size,
+      bend: wide > 0.15 * size ? Math.abs(turn(vec(L.hip, R.hip), vec(L.shoulder, R.shoulder))) : null,   // 옆으로 서면 선이 너무 짧아 잴 수 없다
+      away: gapOf(c, at) > 1.2 * at.size || size > 1.8 * at.size || size < 0.5 * at.size,
+    };
+  }
+
   // 많이 당겨진 구간마다 가장 심한 순간을 하나 고른다. 'new' 또는 'better'를 돌려주면 그때 찍는다
   function createPeakFinder() {
     let best = null, lastActive = -Infinity;
@@ -510,7 +535,7 @@ window.Core = (() => {
       return { points: Math.round(p[f.angle]), why, fix };
     });
   }
-  return { MIN_VISIBILITY, baseline, upright, place, away, createPeakFinder, reasons, usable, chiralityVote, computeAngles, score, smooth, assess, parts, classify, createTracker };
+  return { MIN_VISIBILITY, baseline, upright, place, away, frontSeen, frontPlace, frontView, createPeakFinder, reasons, usable, chiralityVote, computeAngles, score, smooth, assess, parts, classify, createTracker };
 })();
 </script>
 
@@ -638,7 +663,7 @@ window.Core = (() => {
     $('cancel').hidden = $('progress').hidden = true;
     video.controls = true;
     recompute();
-    const found = frames.filter(f => f.angles).length;
+    const found = frames.filter(f => f.angles || f.front).length;
     if (!found) status('사람의 다리를 찾지 못했어요. 어깨부터 발끝까지 옆모습이 다 나오는 영상인지 확인해 주세요.', true);
     else status('분석 끝. 아래 결과를 보세요.');
     if (samples.length) video.currentTime = 0;
@@ -652,6 +677,7 @@ window.Core = (() => {
 
   function severity(f) {
     if (!f?.info || f.info.unstable) return null;
+    if (f.front) return f.info.level ? f.info.level * 100 + f.front.bend : null;
     const top = Math.max(f.nerves[focusRule().id] ?? 0, watchRule() ? f.nerves[watchRule().id] ?? 0 : 0);
     return f.info.level || top >= R.highScore ? f.info.level * 100 + top : null;
   }
@@ -671,6 +697,9 @@ window.Core = (() => {
   }
 
   function takeShot(f) {
+    const when = mode === 'live' ? new Date().toLocaleTimeString('ko-KR') : `영상 ${f.t.toFixed(1)}초`;
+    if (f.front) return { t: f.t, severity: severity(f), level: f.info.level, title: warnText(f.info.warnings[0]), img: picture(f), when,
+      angles: `몸통 꺾임 ${Math.round(f.front.bend)}°`, reasons: [{ why: `어깨선과 골반선이 ${Math.round(f.front.bend)}° 어긋나서` }], fixes: ['팔꿈치로 상체를 받치고 어깨와 골반을 나란히 하기'] };
     const focus = focusRule(), watch = watchRule();
     // 경고가 "같이 당겨짐"이거나 지켜보는 신경이 더 높으면 그 신경을 설명한다
     const rule = watch && (['rise', 'forward'].includes(f.info.warnings[0]?.type) || (f.nerves[watch.id] ?? 0) > (f.nerves[focus.id] ?? 0)) ? watch : focus;
@@ -679,7 +708,7 @@ window.Core = (() => {
       t: f.t, severity: severity(f), title: f.info.warnings.length ? warnText(f.info.warnings[0]) : `${rule.name}이 많이 당겨졌어요`,
       img: picture(f),
       angles: ['hip', 'knee', 'ankle'].map(j => `${JOINTS[j]} ${f.angles[j] == null ? '안 보임' : Math.round(f.angles[j]) + '°'}`).join(', '),
-      when: mode === 'live' ? new Date().toLocaleTimeString('ko-KR') : `영상 ${f.t.toFixed(1)}초`,
+      when,
       level: f.info.level, reasons: why,
       fixes: [...new Set([...f.info.warnings.map(w => ({ forward: '다리를 몸 앞으로 덜 보내기', range: '움직임을 더 작게 하기' })[w.type]), why[0]?.fix].filter(Boolean))],
     };
@@ -726,6 +755,15 @@ window.Core = (() => {
     const t = tracker?.summary();
     $('result').hidden = !t;
     if (!t) return;
+    if (isFront()) {
+      const lv = t.warnSeconds < 0.5 ? 0 : t.maxLevel;
+      $('r-title').className = lv ? 'lv' + lv : '';
+      $('r-title').textContent = !t.reps ? '미는 움직임을 세지 못했어요' : `${t.reps}번 밀었어요. ${lv ? '몸통이 꺾였어요' : '몸통이 크게 꺾이지 않았어요'}`;
+      $('r-body').textContent = !t.reps ? '어깨와 골반이 다 보이게 앞에서 찍어 주세요.'
+        : `한 번 왔다 갔다 하는 데 약 ${t.pace.toFixed(1)}초 걸렸고${t.pace < R.front.fast ? ' (조금 빨라요. 더 천천히 밀어 보세요)' : ''}, 몸통은 가장 많이 ${Math.round(t.maxBend)}° 꺾였어요.`;
+      $('r-kind').textContent = '얼마나 세게 눌렸는지, 신경이 눌렸는지는 영상으로 알 수 없어요. 허벅지 안쪽은 복재신경이 지나는 자리라, 저리거나 화끈거리면 바로 멈추세요.';
+      return showShots([...shots].sort((a, b) => b.severity - a.severity).slice(0, 2));
+    }
     const small = t.warnSeconds < 0.5, lv = small ? 0 : t.maxLevel, much = shots.some(s => !s.level);
     const [title, body] = !t.reps ? ['움직임을 세지 못했어요', '어깨부터 발끝까지 옆모습이 다 보이게 하고 다시 해 보세요. 아주 작은 움직임(6° 미만)은 세지 못해요.']
       : lv ? {
@@ -767,7 +805,7 @@ window.Core = (() => {
       g.fillText(line, x, y);
       return y + size * 1.45;
     };
-    const about = `${chooseSide() === 'L' ? '왼쪽' : '오른쪽'} 다리, ${focusRule().name}, 한도 ${$('limit').value}°, 화면 ${video.videoWidth}x${video.videoHeight}, 돌림 ${TURNS[turn][0]}° 확대 ${TURNS[turn][1]}배`;
+    const about = (isFront() ? '정면 폼롤러' : `${chooseSide() === 'L' ? '왼쪽' : '오른쪽'} 다리, ${focusRule().name}, 한도 ${$('limit').value}°`) + `, 화면 ${video.videoWidth}x${video.videoHeight}, 돌림 ${TURNS[turn][0]}° 확대 ${TURNS[turn][1]}배`;
     const draw = () => {
       g.fillStyle = '#fff'; g.fillRect(0, 0, W, c.height); g.fillStyle = '#191919'; g.textBaseline = 'top';
       let y = wrap($('r-title').textContent, PAD, PAD, W - PAD * 2, 38, true) + 8;
@@ -849,9 +887,9 @@ window.Core = (() => {
       showShots([{ img: picture(f), title: '이 화면에서 찾지 못했어요', when: new Date().toLocaleTimeString('ko-KR'), angles: '각도 없음', reasons: [], fixes: [] }]);
       return render();
     }
-    const side = chooseSide();
-    const zero = seen.every(f => Core.upright(f.points)) ? Core.baseline(still.map(f => f.angles), R.baseline).zero : null;
-    session = { phase: 'go', from: liveNow, side, dir, zero, at: Core.place(seen.map(f => f.points)) };
+    const side = chooseSide(), front = isFront();
+    const zero = !front && seen.every(f => Core.upright(f.points)) ? Core.baseline(still.map(f => f.angles), R.baseline).zero : null;
+    session = { phase: 'go', from: liveNow, side, dir, zero, at: front ? Core.frontPlace(seen.map(f => ({ L: f.points.both[0], R: f.points.both[1] }))) : Core.place(seen.map(f => f.points)) };
     shots = []; findPeak = Core.createPeakFinder();
     setGo(); recompute();
   }
@@ -1021,6 +1059,17 @@ window.Core = (() => {
     return autoSide;
   }
 
+  const isFront = () => $('view').value === 'front';
+
+  function frontFrames() {
+    const ok = samples.map(s => s.L && s.R && Core.frontSeen(s.L, s.R)), first = samples.filter((s, i) => ok[i]).slice(0, 6);
+    const at = (mode === 'live' && session?.at) || (first.length ? Core.frontPlace(first) : null);
+    const raw = samples.map((s, i) => ok[i] ? Core.frontView(s.L, s.R, at) : null), line = {};
+    for (const k of ['slideX', 'slideY', 'bend']) line[k] = Core.smooth(raw.map(a => a && a[k]), 2);
+    return samples.map((s, i) => ({ t: s.t, nose: s.nose, angles: null, points: ok[i] ? { ...s.L, both: [s.L, s.R] } : null,
+      front: ok[i] ? { slideX: line.slideX[i], slideY: line.slideY[i], bend: line.bend[i] } : null, away: mode === 'live' && !!session?.at && !!raw[i]?.away }));
+  }
+
   function recompute() {
     const side = chooseSide();
     const pts = samples.map(s => s[side] && Object.values(Core.usable(s[side])).some(Boolean) ? s[side] : null);
@@ -1031,19 +1080,19 @@ window.Core = (() => {
     for (const k of ['hip', 'knee', 'ankle']) line[k] = Core.smooth(raw.map(a => a && a[k]), 2);
     const zero = (mode === 'live' && session?.zero) || { hip: 0, knee: 0, ankle: 0 }, less = (v, j) => v == null ? null : v - zero[j];
     const manual = { inversion: +$('inversion').value, abduction: +$('abduction').value };
-    frames = samples.map((s, i) => {
+    frames = isFront() ? frontFrames() : samples.map((s, i) => {
       if (!pts[i]) return { t: s.t, points: null, angles: null };
       const angles = { hip: less(line.hip[i], 'hip'), knee: less(line.knee[i], 'knee'), ankle: less(line.ankle[i], 'ankle'), ...manual };
       const all = rules => Object.fromEntries(rules.map(r => [r.id, Core.score(r, angles)]));
       return { t: s.t, points: pts[i], nose: s.nose, angles, away: mode === 'live' && !!session?.at && Core.away(pts[i], session.at), nerves: all(R.nerves), muscles: all(R.muscles) };
     });
-    const key = [side, dir, $('focus').value, $('knee-rule').value, session?.from].join();
+    const key = [isFront(), side, dir, $('focus').value, $('knee-rule').value, session?.from].join();
     if (!tracker || key !== trackerKey || mode === 'file') {
-      tracker = Core.createTracker(focusRule(), watchRule(), R.exercise, +$('limit').value);
+      tracker = isFront() ? Core.createTracker(R.front, null, { ...R.exercise, ...R.front }, Infinity) : Core.createTracker(focusRule(), watchRule(), R.exercise, +$('limit').value);
       trackerKey = key;
       // 무릎 방향을 반대로 가정했을 때의 판정도 함께 낸다
       const f = focusRule();
-      altTracker = f.alt ? Core.createTracker({ ...f, factors: f.alt }, watchRule(), R.exercise, 999) : null;
+      altTracker = f.alt && !isFront() ? Core.createTracker({ ...f, factors: f.alt }, watchRule(), R.exercise, 999) : null;
     }
     for (const f of frames) {
       if (!inSession(f)) continue;
@@ -1052,7 +1101,7 @@ window.Core = (() => {
           if (!tr) continue;
           if (f.away && !tr.gone) tr.leave(f.t, LEAVE);
           tr.gone = f.away;
-          tr.push(f.t, f.away ? null : f.angles);
+          tr.push(f.t, f.away ? null : f.front ?? f.angles);
         }
       }
       f.info = tracker.byTime.get(f.t);
@@ -1112,6 +1161,7 @@ window.Core = (() => {
     forward: '다리가 몸 앞으로 넘어갔어요',
     rise: `${watchRule()?.name}이 같이 당겨져요`,
     range: '너무 크게 움직였어요',
+    bend: '몸통이 꺾였어요',
   })[w.type];
 
   function drawNow(f) {
@@ -1122,17 +1172,17 @@ window.Core = (() => {
     else if (notice) text = notice.text;
     else if (phase === 'ready') {
       const left = R.baseline.wait - (liveNow - session.start);
-      text = session.first != null ? '다리를 찾는 중이에요. 그대로 계세요' : left > 0 ? `${Math.ceil(left)}초 뒤 시작해요. 옆모습이 보이게 자리를 잡으세요` : '그대로 가만히 계세요';
+      text = session.first != null ? '다리를 찾는 중이에요. 그대로 계세요' : left > 0 ? `${Math.ceil(left)}초 뒤 시작해요. ${isFront() ? '앞모습이' : '옆모습이'} 보이게 자리를 잡으세요` : '그대로 가만히 계세요';
     }
     else if (phase === 'done') text = '끝났어요. 아래 결과를 보세요';
-    else if (!f?.angles) text = '다리가 안 보여요. 어깨부터 발끝까지 보이게 해 주세요';
+    else if (!f?.angles && !f?.front) text = isFront() ? '몸이 안 보여요. 앞에서 어깨와 골반이 보이게 해 주세요' : '다리가 안 보여요. 어깨부터 발끝까지 보이게 해 주세요';
     else if (phase === 'go' && f.away) text = '쉬는 중. 제자리로 돌아오면 이어서 세요';
     else if (info?.unstable) text = '다리를 찾는 중이에요';
     else if (info?.level) {
       tone = 'w' + info.level;
-      text = ['', '조심하세요', '더 작게 하세요', '멈추세요'][info.level] + '. ' + warnText(info.warnings[0]);
+      text = ['', '조심하세요', f.front ? '몸을 바로 하세요' : '더 작게 하세요', '멈추세요'][info.level] + '. ' + warnText(info.warnings[0]);
     }
-    else if (phase === 'go') text = '작게, 천천히 움직이세요';
+    else if (phase === 'go') text = f.front ? '천천히 미세요' : '작게, 천천히 움직이세요';
     else text = phase === 'file' ? '이 장면에는 경고가 없어요' : '아래 "운동 시작"을 누르세요';
     el.hidden = !frames.length;
     el.dataset.tone = tone;
@@ -1160,15 +1210,19 @@ window.Core = (() => {
     c.clearRect(0, 0, overlay.width, overlay.height);
     if (!p) return;
     const w = Math.max(overlay.width, overlay.height) / 250;
+    // 정면: 어깨선, 골반선, 두 다리를 그린다
+    const [l, r] = p.both ?? [], lines = p.both ? [[l.shoulder, r.shoulder], [l.hip, r.hip], [l.hip, l.knee, l.ankle], [r.hip, r.knee, r.ankle]] : [[p.shoulder, p.hip, p.knee, p.ankle, p.toe]];
     for (const [color, width] of [['#000a', w * 2], ['#fff', w]]) {
       c.strokeStyle = color; c.lineWidth = width; c.lineJoin = c.lineCap = 'round';
       c.beginPath();
-      let pen = false;
-      for (const q of [p.shoulder, p.hip, p.knee, p.ankle, p.toe]) { const seen = q.v >= Core.MIN_VISIBILITY; if (seen) pen ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); pen = seen; }
+      for (const points of lines) {
+        let pen = false;
+        for (const q of points) { const seen = q.v >= Core.MIN_VISIBILITY; if (seen) pen ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); pen = seen; }
+      }
       c.stroke();
     }
     c.fillStyle = '#ffd43b';
-    for (const q of [p.hip, p.knee, p.ankle, p.toe].filter(q => q.v >= Core.MIN_VISIBILITY)) { c.beginPath(); c.arc(q.x, q.y, w * 2, 0, 7); c.fill(); }
+    for (const q of (p.both ? lines.flat() : [p.hip, p.knee, p.ankle, p.toe]).filter(q => q.v >= Core.MIN_VISIBILITY)) { c.beginPath(); c.arc(q.x, q.y, w * 2, 0, 7); c.fill(); }
   }
 
   // 몸통은 세워 두고 관절 각도만큼 다리를 돌려 그린다 (안 보이는 관절은 0도로 그린다)
@@ -1335,15 +1389,20 @@ window.Core = (() => {
   $('limit').oninput = () => {
     $('o-limit').textContent = $('limit').value + '°';
     save('rangeLimit', +$('limit').value);
-    if (tracker) tracker.limit = +$('limit').value;
+    if (tracker && !isFront()) tracker.limit = +$('limit').value;
     recompute(); if (session?.phase === 'done') drawResult();
   };
   $('limit').onchange = reshoot;
+  $('view').onchange = () => {
+    document.body.classList.toggle('front', isFront());
+    if (mode === 'live') { session = null; shots = []; tracker = altTracker = null; $('result').hidden = true; setGo(); }
+    recompute(); reshoot();
+  };
 
   /* ---------- 운동 기록 (이 브라우저에만 저장) ---------- */
   let logs = load('exerciseLog', []);
   const when = id => new Date(id).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  const facts = l => `${l.leg} · ${l.nerve} · ${l.reps}회 · 가장 큰 움직임 ${l.range}° · 경고 ${l.warn}초` + (l.kinds ? ` · ${l.kinds}` : '');
+  const facts = l => l.front ? `정면 폼롤러 · ${l.reps}번 · 한 번에 ${l.pace}초 · 몸통 꺾임 최대 ${l.bend}°` : `${l.leg} · ${l.nerve} · ${l.reps}회 · 가장 큰 움직임 ${l.range}° · 경고 ${l.warn}초` + (l.kinds ? ` · ${l.kinds}` : '');
   const empty = r => r.pain === '' && !r.memo;
   const dueNow = l => empty(l.next) && new Date().toDateString() !== new Date(l.id).toDateString() ? 'next'
     : empty(l.after) && Date.now() - l.id >= 30 * 60000 && new Date().toDateString() === new Date(l.id).toDateString() ? 'after' : null;
@@ -1368,10 +1427,11 @@ window.Core = (() => {
   const keep = m => say2(save('exerciseLog', logs) ? m : '이 브라우저에서는 저장할 수 없어요. 복사해서 메모에 남겨 주세요.');
 
   $('log-save').onclick = () => {
-    const t = tracker && frames.some(f => f.angles) ? tracker.summary() : null;
+    const t = tracker && frames.some(f => f.angles || f.front) ? tracker.summary() : null;
     const moves = t ? Object.values(t.kinds).reduce((a, b) => a + b, 0) : 0;
     logs.unshift({
-      id: Date.now(), name: $('log-name').value.trim() || focusRule().name + ' 운동',
+      id: Date.now(), name: $('log-name').value.trim() || (isFront() ? '폼롤러' : focusRule().name + ' 운동'),
+      ...(isFront() && t ? { front: true, pace: t.pace.toFixed(1), bend: Math.round(t.maxBend) } : {}),
       leg: t ? (chooseSide() === 'L' ? '왼쪽 다리' : '오른쪽 다리') : '카메라 분석 없음', nerve: focusRule().name,
       reps: t?.reps ?? 0, range: Math.round(t?.maxRange ?? 0), warn: Math.round(t?.warnSeconds ?? 0),
       kinds: moves ? `오간 움직임 ${moves}번 중 ` + Object.entries(t.kinds).filter(([, n]) => n).map(([k, n]) => `${KINDS[k]?.[0] ?? '거의 안 당김'} ${n}`).join(', ') : '',
